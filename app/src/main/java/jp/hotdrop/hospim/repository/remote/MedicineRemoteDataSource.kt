@@ -3,22 +3,34 @@ package jp.hotdrop.hospim.repository.remote
 import dagger.Reusable
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.Medicine
+import jp.hotdrop.hospim.repository.remote.entities.FirestoreMedicine
 
 @Reusable
 class MedicineRemoteDataSource @Inject constructor(
     // TODO Firestore の依存を追加する
 ) {
-    /**
-     * Firestoreからお薬情報を全て取得する
-     */
     suspend fun fetchAll(): List<Medicine> {
-        TODO("Firestore からの取得を実装する")
+        // TODO Firestore からの取得を実装する
+        return emptyList()
     }
 
-    /**
-     * Firestoreにお薬情報を保存する
-     */
     suspend fun save(medicine: Medicine) {
-        TODO("Firestore への保存を実装する")
+        // TODO Firestore への保存を実装する
     }
+
+    private fun Medicine.toFirestore(): FirestoreMedicine =
+        FirestoreMedicine(
+            id = id,
+            name = name,
+            note = note,
+            isActive = isActive
+        )
+
+    private fun FirestoreMedicine.toModel(): Medicine =
+        Medicine(
+            id = id,
+            name = name,
+            note = note,
+            isActive = isActive
+        )
 }

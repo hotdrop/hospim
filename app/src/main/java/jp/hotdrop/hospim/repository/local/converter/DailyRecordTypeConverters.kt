@@ -3,10 +3,20 @@ package jp.hotdrop.hospim.repository.local.converter
 import androidx.room.TypeConverter
 import java.time.Instant
 import java.time.LocalDate
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class DailyRecordTypeConverters {
+    private val jsonParser = Json
+
     @TypeConverter
     fun fromLocalDate(date: LocalDate): String = date.toString()
 
@@ -21,77 +31,66 @@ class DailyRecordTypeConverters {
 
     @TypeConverter
     fun fromIntList(values: List<Int>): String =
-        JSONArray().apply { values.forEach { put(it) } }.toString()
+        JsonArray(values.map { value -> JsonPrimitive(value) }).toString()
 
     @TypeConverter
     fun toIntList(json: String): List<Int> {
         if (json.isBlank()) return emptyList()
-        val array = JSONArray(json)
-        val result = mutableListOf<Int>()
-        for (index in 0 until array.length()) {
-            result += array.getInt(index)
-        }
-        return result
+        val array = jsonParser.parseToJsonElement(json).jsonArray
+        return array.map { element -> element.jsonPrimitive.int }
     }
 
     @TypeConverter
     fun fromVisitList(values: List<VisitPayload>): String =
-        JSONArray().apply {
-            values.forEach { visit ->
-                put(
-                    JSONObject().apply {
-                        put(KEY_HOSPITAL_ID, visit.hospitalId)
-                        if (visit.note != null) {
-                            put(KEY_NOTE, visit.note)
-                        } else {
-                            put(KEY_NOTE, JSONObject.NULL)
-                        }
+        JsonArray(
+            values.map { visit ->
+                JsonObject(
+                    buildMap {
+                        put(KEY_HOSPITAL_ID, JsonPrimitive(visit.hospitalId))
+                        put(KEY_NOTE, visit.note?.let { note -> JsonPrimitive(note) } ?: JsonNull)
                     }
                 )
             }
-        }.toString()
+        ).toString()
 
     @TypeConverter
     fun toVisitList(json: String): List<VisitPayload> {
         if (json.isBlank()) return emptyList()
-        val array = JSONArray(json)
-        val result = mutableListOf<VisitPayload>()
-        for (index in 0 until array.length()) {
-            val obj = array.getJSONObject(index)
-            val note = if (obj.has(KEY_NOTE) && !obj.isNull(KEY_NOTE)) obj.getString(KEY_NOTE) else null
-            result += VisitPayload(
-                hospitalId = obj.getInt(KEY_HOSPITAL_ID),
+        val array = jsonParser.parseToJsonElement(json).jsonArray
+        return array.map { element ->
+            val obj = element.jsonObject
+            val note = obj[KEY_NOTE].asStringOrNull()
+            VisitPayload(
+                hospitalId = obj.getValue(KEY_HOSPITAL_ID).jsonPrimitive.int,
                 note = note
             )
         }
-        return result
     }
 
     @TypeConverter
     fun fromLink(link: LinkPayload?): String? = link?.let {
-        JSONObject().apply {
-            put(KEY_URL, it.url)
-            if (it.description != null) {
-                put(KEY_DESCRIPTION, it.description)
-            } else {
-                put(KEY_DESCRIPTION, JSONObject.NULL)
+        JsonObject(
+            buildMap {
+                put(KEY_URL, JsonPrimitive(it.url))
+                put(KEY_DESCRIPTION, it.description?.let { description -> JsonPrimitive(description) } ?: JsonNull)
             }
-        }.toString()
+        ).toString()
     }
 
     @TypeConverter
     fun toLink(json: String?): LinkPayload? {
         if (json.isNullOrBlank()) return null
-        val obj = JSONObject(json)
-        val description = if (obj.has(KEY_DESCRIPTION) && !obj.isNull(KEY_DESCRIPTION)) {
-            obj.getString(KEY_DESCRIPTION)
-        } else {
-            null
-        }
+        val obj = jsonParser.parseToJsonElement(json).jsonObject
+        val description = obj[KEY_DESCRIPTION].asStringOrNull()
         return LinkPayload(
-            url = obj.getString(KEY_URL),
+            url = obj.getValue(KEY_URL).jsonPrimitive.content,
             description = description
         )
+    }
+
+    private fun JsonElement?.asStringOrNull(): String? = when (this) {
+        null, JsonNull -> null
+        else -> this.jsonPrimitive.content
     }
 
     data class VisitPayload(

@@ -2,7 +2,6 @@ package jp.hotdrop.hospim.repository
 
 import dagger.Reusable
 import java.time.LocalDate
-import java.time.YearMonth
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppCompletable
 import jp.hotdrop.hospim.model.AppResult
@@ -20,13 +19,13 @@ class DailyRecordRepository @Inject constructor(
 ) {
     fun observe(date: LocalDate): Flow<AppResult<DailyRecord?>> =
         localDataSource.observe(date)
-            .map<AppResult<DailyRecord?>> { AppResult.Success(it) }
-            .catch { emit(AppResult.Failure(it)) }
+            .map { record -> AppResult.Success(record) }
+            .catch { error -> AppResult.Failure(error) }
 
     fun observeAll(): Flow<AppResult<List<DailyRecord>>> =
         localDataSource.observeAll()
-            .map<AppResult<List<DailyRecord>>> { AppResult.Success(it) }
-            .catch { emit(AppResult.Failure(it)) }
+            .map { records -> AppResult.Success(records) }
+            .catch { error -> AppResult.Failure(error) }
 
     suspend fun save(record: DailyRecord): AppCompletable =
         try {

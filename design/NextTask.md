@@ -13,7 +13,7 @@
   - UIレイヤー(ViewModel)とデータレイヤー(Repository)間のデータの受け渡しをします。ビジネスロジックもここに記載します。ViewModelでCRUD処理が必要なった場合、絶対にRepositoryを直接操作してはいけません。必ずUseCaseレイヤーを経由します。
   - usecaseではコンストラクタ引数で必要なrepositoryクラスをDIします。
 - repository
-  - 直下にXXXRepositoryというクラスを作り、そこでデータのやり取りIFを実装します。
+  - 直下にXXXRepositoryというクラスを作り、そこでデータのやり取りを実装します。
   - localとremote2つのパッケージを持ちます。
     - localはローカルDBであるRoomへのアクセスを行います
     - remoteはFirestoreへのアクセスを行います
@@ -26,23 +26,29 @@
 上記はUseCaseまでのレイヤーを一気に実装するとレビューと検証のサイクルが長くなり、仕様の擦り合せもしづらくなるので、以下のように段階に分けたいと思います。
 
 ## 1. モデルと Result 基盤整備
+- [x] ステータス: 完了
 model パッケージでアプリ全体の純粋モデル（DailyRecord, Medicine, Hospital, Visit など）を定義し、Result の sealed クラス（Success / Failure）を用意する。
 ここでドメイン項目やフィールド命名、nullable/非nullable の扱いを固める
 
-## 2. Repository インターフェース設計
+## 2. Repository 実装
+- [x] ステータス: 完了
 DailyRecordRepository, MedicineRepository, HospitalRepository の実装および操作（CRUD、同期キュー追加など）を定義。
 DI 用に Hilt Module の骨組みだけ先に作り、後続の実装差し替えを容易にする。
 
 ## 3. Local（Room）実装
-DAO・Entity・TypeConverter を整備し、Repository のローカル実装（Room への CRUD）を実装。ここで Result 返却や例外ハンドリングを固め、ユニットテストもしやすくする。
+- [ ] ステータス: 次ここ
+DAO・Entity・TypeConverter を整備し、Repository のローカル実装（Room への CRUD）を実装。RoomのDatabaseクラスのDIは`jp/hotdrop/hospim/di/`に実装してください。
 
 ## 4. Remote（Firestore）スタブ実装
+- [ ] ステータス: 未着手
 Firestore 各コレクションのエンティティクラスを定義し、Repository のリモート実装を作成。ただし `// TODO` の指示どおりメソッド本体は未実装にしておく。後で実装する際に備えて、引数・戻り値・例外の扱いだけ決める。
 
 ## 5. UseCase 実装
+- [ ] ステータス: 未着手
 ViewModel から利用するユースケース（例：GetDailyRecordUseCase, UpsertDailyRecordUseCase, GetActiveMedicinesUseCase 等）を作成し、Repository に委譲するビジネスロジックをまとめる。
 ここでユースケース間の再利用性や DRY を意識して整理する。
 
-## 6. 結合テスト／簡易検証
+## 6. テスト／簡易検証
+- [ ] ステータス: 未着手
 Room 実装を中心にユニットテストやローカルの挙動確認を行う。
 Firestore は呼び出し部のみ確認し、TODO コメントが抜けていないかチェック。

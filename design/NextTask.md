@@ -19,6 +19,30 @@
     - remoteはFirestoreへのアクセスを行います
 - model
   - データのやり取りで必要なモデルクラスを定義します。DBのエンティティやFirestoreのコレクション・ドキュメントは絶対にこのパッケージに入れてはいけません。このmodelパッケージはアプリ全体を通してやりとりするピュアクラスです。FirestoreやDBの構成に依存するモデルクラス（Entityクラス）はそれぞれ`repository/local/entities/`や`repository/remote/entities`で定義しましょう
+- レイヤー間のデータのやり取りにはResultパターンを利用しましょう
+  - repositoryからUseCaseにデータを返す場合、try-catchでエラーハンドリングすると忘れる可能性があります。そこで、Sealed Classを使ったResultパターンを採用し、確実にエラーをViewModel側でハンドリングするよう配慮をお願いします。
 
-# レイヤー間のデータのやり取りにはResultパターンを利用しましょう
-repositoryからUseCaseにデータを返す場合、try-catchでエラーハンドリングすると忘れる可能性があります。そこで、Sealed Classを使ったResultパターンを採用し、確実にエラーをViewModel側でハンドリングするよう配慮をお願いします。
+# タスク分け
+上記はUseCaseまでのレイヤーを一気に実装するとレビューと検証のサイクルが長くなり、仕様の擦り合せもしづらくなるので、以下のように段階に分けたいと思います。
+
+## 1. モデルと Result 基盤整備
+model パッケージでアプリ全体の純粋モデル（DailyRecord, Medicine, Hospital, Visit など）を定義し、Result の sealed クラス（Success / Failure）を用意する。
+ここでドメイン項目やフィールド命名、nullable/非nullable の扱いを固める
+
+## 2. Repository インターフェース設計
+DailyRecordRepository, MedicineRepository, HospitalRepository の実装および操作（CRUD、同期キュー追加など）を定義。
+DI 用に Hilt Module の骨組みだけ先に作り、後続の実装差し替えを容易にする。
+
+## 3. Local（Room）実装
+DAO・Entity・TypeConverter を整備し、Repository のローカル実装（Room への CRUD）を実装。ここで Result 返却や例外ハンドリングを固め、ユニットテストもしやすくする。
+
+## 4. Remote（Firestore）スタブ実装
+Firestore 各コレクションのエンティティクラスを定義し、Repository のリモート実装を作成。ただし `// TODO` の指示どおりメソッド本体は未実装にしておく。後で実装する際に備えて、引数・戻り値・例外の扱いだけ決める。
+
+## 5. UseCase 実装
+ViewModel から利用するユースケース（例：GetDailyRecordUseCase, UpsertDailyRecordUseCase, GetActiveMedicinesUseCase 等）を作成し、Repository に委譲するビジネスロジックをまとめる。
+ここでユースケース間の再利用性や DRY を意識して整理する。
+
+## 6. 結合テスト／簡易検証
+Room 実装を中心にユニットテストやローカルの挙動確認を行う。
+Firestore は呼び出し部のみ確認し、TODO コメントが抜けていないかチェック。

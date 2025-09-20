@@ -1,26 +1,9 @@
 package jp.hotdrop.hospim.model
 
 sealed interface AppResult<out T> {
-    val isSuccess: Boolean
-        get() = this is Success
+    data class Success<out T>(val value: T) : AppResult<T>
 
-    val isFailure: Boolean
-        get() = this is Failure
-
-    fun getOrNull(): T? = when (this) {
-        is Success -> value
-        is Failure -> null
-    }
-
-    fun exceptionOrNull(): Throwable? = when (this) {
-        is Success -> null
-        is Failure -> error
-    }
-
-    fun getOrThrow(): T = when (this) {
-        is Success -> value
-        is Failure -> throw error
-    }
+    data class Failure(val error: Throwable) : AppResult<Nothing>
 
     fun <R> map(transform: (T) -> R): AppResult<R> = when (this) {
         is Success -> try {
@@ -39,28 +22,9 @@ sealed interface AppResult<out T> {
         }
         is Failure -> this
     }
+}
 
-    fun onSuccess(action: (T) -> Unit): AppResult<T> {
-        if (this is Success) {
-            action(value)
-        }
-        return this
-    }
-
-    fun onFailure(action: (Throwable) -> Unit): AppResult<T> {
-        if (this is Failure) {
-            action(error)
-        }
-        return this
-    }
-
-    data class Success<out T>(val value: T) : AppResult<T>
-
-    data class Failure(val error: Throwable) : AppResult<Nothing>
-
-    companion object {
-        fun <T> success(value: T): AppResult<T> = Success(value)
-
-        fun failure(error: Throwable): AppResult<Nothing> = Failure(error)
-    }
+sealed interface AppCompletable {
+    object Complete : AppCompletable
+    data class Failure(val error: Throwable) : AppCompletable
 }

@@ -36,15 +36,15 @@ DailyRecordRepository, MedicineRepository, HospitalRepository の実装および
 DI 用に Hilt Module の骨組みだけ先に作り、後続の実装差し替えを容易にする。
 
 ## 3. Local（Room）実装
-- [ ] ステータス: 次ここ
-DAO・Entity・TypeConverter を整備し、Repository のローカル実装（Room への CRUD）を実装。RoomのDatabaseクラスのDIは`jp/hotdrop/hospim/di/`に実装してください。
+- [x] ステータス: 完了
+DAO・Entity・TypeConverter を整備し、Repository のローカル実装（Room への CRUD）を実装。Roomに必要なDatabaseクラスのDIは`jp/hotdrop/hospim/di/`に実装してください。
 
 ## 4. Remote（Firestore）スタブ実装
-- [ ] ステータス: 未着手
+- [ ] ステータス: 次のタスクはここ
 Firestore 各コレクションのエンティティクラスを定義し、Repository のリモート実装を作成。ただし `// TODO` の指示どおりメソッド本体は未実装にしておく。後で実装する際に備えて、引数・戻り値・例外の扱いだけ決める。
 
 ## 5. UseCase 実装
-- [ ] ステータス: 未着手
+- [x] ステータス: 完了
 ViewModel から利用するユースケース（例：GetDailyRecordUseCase, UpsertDailyRecordUseCase, GetActiveMedicinesUseCase 等）を作成し、Repository に委譲するビジネスロジックをまとめる。
 ここでユースケース間の再利用性や DRY を意識して整理する。
 

@@ -3,29 +3,44 @@ package jp.hotdrop.hospim.repository.local
 import dagger.Reusable
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.Hospital
+import jp.hotdrop.hospim.repository.local.dao.HospitalDao
+import jp.hotdrop.hospim.repository.local.entities.HospitalEntity
 
 @Reusable
 class HospitalLocalDataSource @Inject constructor(
-    // TODO Room の DAO や Database を注入する
+    private val hospitalDao: HospitalDao
 ) {
-    /**
-     * 病院情報を全て取得する
-     */
-    suspend fun findAll(): List<Hospital> {
-        TODO("Room からの取得を実装する")
-    }
+    suspend fun findAll(): List<Hospital> = hospitalDao.findAll().map { it.toModel() }
 
-    /**
-     * 指定したidの病院情報を取得する
-     */
-    suspend fun find(id: Int): Hospital? {
-        TODO("Room からの単体取得を実装する")
-    }
+    suspend fun find(id: Int): Hospital? = hospitalDao.find(id)?.toModel()
 
-    /**
-     * 病院情報を登録・更新する
-     */
     suspend fun save(hospital: Hospital): Int {
-        TODO("Room への保存を実装する")
+        val entity = hospital.toEntity()
+        val upsertId = hospitalDao.upsert(entity)
+        return if (upsertId == INVALID_ID_RESULT) {
+            entity.id
+        } else {
+            upsertId.toInt()
+        }
+    }
+
+    private fun HospitalEntity.toModel(): Hospital =
+        Hospital(
+            id = id,
+            name = name,
+            note = note,
+            color = color
+        )
+
+    private fun Hospital.toEntity(): HospitalEntity =
+        HospitalEntity(
+            id = if (id > 0) id else 0,
+            name = name,
+            note = note,
+            color = color
+        )
+
+    private companion object {
+        const val INVALID_ID_RESULT = -1L
     }
 }

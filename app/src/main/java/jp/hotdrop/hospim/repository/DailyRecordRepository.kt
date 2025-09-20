@@ -27,12 +27,18 @@ class DailyRecordRepository @Inject constructor(
             .map { records -> AppResult.Success(records) }
             .catch { error -> AppResult.Failure(error) }
 
-    suspend fun save(record: DailyRecord): AppCompletable =
-        try {
+    fun observeRange(startAt: LocalDate, endAt: LocalDate): Flow<AppResult<List<DailyRecord>>> =
+        localDataSource.observeRange(startAt, endAt)
+            .map { records -> AppResult.Success(records) }
+            .catch { error -> AppResult.Failure(error) }
+
+    suspend fun save(record: DailyRecord): AppCompletable {
+        return try {
             localDataSource.save(record)
             remoteDataSource.save(record)
             AppCompletable.Complete
         } catch (throwable: Throwable) {
             AppCompletable.Failure(throwable)
         }
+    }
 }

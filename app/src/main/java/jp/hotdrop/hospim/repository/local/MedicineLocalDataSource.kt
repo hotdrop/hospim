@@ -4,29 +4,44 @@ import dagger.Reusable
 import jp.hotdrop.hospim.model.Hospital
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.Medicine
+import jp.hotdrop.hospim.repository.local.dao.MedicineDao
+import jp.hotdrop.hospim.repository.local.entities.MedicineEntity
 
 @Reusable
 class MedicineLocalDataSource @Inject constructor(
-    // TODO Room の DAO や Database を注入する
+    private val medicineDao: MedicineDao
 ) {
-    /**
-     * お薬情報を全て取得する
-     */
-    suspend fun findAll(): List<Medicine> {
-        TODO("Room からの取得を実装する")
-    }
+    suspend fun findAll(): List<Medicine> = medicineDao.findAll().map { it.toModel() }
 
-    /**
-     * 指定したidのお薬情報を取得する
-     */
-    suspend fun find(id: Int): Hospital? {
-        TODO("Room からの単体取得を実装する")
-    }
+    suspend fun find(id: Int): Medicine? = medicineDao.find(id)?.toModel()
 
-    /**
-     * お薬情報を登録・更新する
-     */
     suspend fun save(medicine: Medicine): Int {
-        TODO("Room への保存を実装する")
+        val entity = medicine.toEntity()
+        val upsertId = medicineDao.upsert(entity)
+        return if (upsertId == INVALID_ID_RESULT) {
+            entity.id
+        } else {
+            upsertId.toInt()
+        }
+    }
+
+    private fun MedicineEntity.toModel(): Medicine =
+        Medicine(
+            id = id,
+            name = name,
+            note = note,
+            isActive = isActive
+        )
+
+    private fun Medicine.toEntity(): MedicineEntity =
+        MedicineEntity(
+            id = if (id > 0) id else 0,
+            name = name,
+            note = note,
+            isActive = isActive
+        )
+
+    private companion object {
+        const val INVALID_ID_RESULT = -1L
     }
 }

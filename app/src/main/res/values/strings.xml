@@ -8,4 +8,17 @@
     <string name="navigation_milestone_content_description">マイルストーン画面へ移動</string>
     <string name="navigation_setting">設定</string>
     <string name="navigation_setting_content_description">設定画面へ移動</string>
+    <string name="medicine_screen_title">お薬情報</string>
+    <string name="medicine_screen_navigate_up">設定画面に戻る</string>
+    <string name="medicine_screen_add">お薬を追加</string>
+    <string name="medicine_screen_retry">再読み込み</string>
+    <string name="medicine_screen_empty_title">登録されているお薬はありません</string>
+    <string name="medicine_screen_empty_supporting">「＋」ボタンからお薬を登録してください</string>
+    <string name="medicine_screen_add_title">お薬を登録</string>
+    <string name="medicine_screen_edit_title">お薬を編集</string>
+    <string name="medicine_screen_save">保存</string>
+    <string name="medicine_screen_cancel">キャンセル</string>
+    <string name="medicine_screen_name_label">お薬名</string>
+    <string name="medicine_screen_note_label">メモ</string>
+    <string name="medicine_screen_active_label">アクティブにする</string>
 </resources>

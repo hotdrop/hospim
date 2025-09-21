@@ -163,7 +163,9 @@ private fun CalendarContents(
             record = uiState.recordsByDate[uiState.selectedDate],
             status = uiState.status,
             onRetry = onRetry,
-            onEdit = onEditRecord
+            onEdit = onEditRecord,
+            medicineNames = uiState.medicineNames,
+            hospitalInfos = uiState.hospitalInfos
         )
     }
 }
@@ -315,6 +317,8 @@ private fun DailyRecordSection(
     status: CalendarContentStatus,
     onRetry: () -> Unit,
     onEdit: (LocalDate) -> Unit,
+    medicineNames: Map<Int, String>,
+    hospitalInfos: Map<Int, HospitalUiModel>,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -343,7 +347,11 @@ private fun DailyRecordSection(
                         message = currentStatus.message,
                         onRetry = onRetry
                     )
-                    CalendarContentStatus.Success -> DailyRecordContent(record = currentRecord)
+                    CalendarContentStatus.Success -> DailyRecordContent(
+                        record = currentRecord,
+                        medicineNames = medicineNames,
+                        hospitalInfos = hospitalInfos
+                    )
                 }
             }
 
@@ -387,7 +395,11 @@ private fun ErrorContent(
 }
 
 @Composable
-private fun DailyRecordContent(record: DailyRecord?) {
+private fun DailyRecordContent(
+    record: DailyRecord?,
+    medicineNames: Map<Int, String>,
+    hospitalInfos: Map<Int, HospitalUiModel>
+) {
     if (record == null) {
         Text(
             text = "この日の記録はまだありません。",
@@ -404,7 +416,7 @@ private fun DailyRecordContent(record: DailyRecord?) {
 
         DetailRow(
             label = "服薬",
-            value = if (record.medications.isEmpty()) "服薬なし" else record.medications.joinToString(separator = ", ") { "ID:$it" }
+            value = formatMedicationNames(record.medications, medicineNames)
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -421,7 +433,10 @@ private fun DailyRecordContent(record: DailyRecord?) {
                 )
             } else {
                 record.visits.forEachIndexed { index, visit ->
-                    VisitRow(visit = visit)
+                    VisitRow(
+                        visit = visit,
+                        hospitalInfo = hospitalInfos[visit.hospitalId]
+                    )
                     if (index != record.visits.lastIndex) {
                         HorizontalDivider()
                     }
@@ -463,12 +478,21 @@ private fun DetailRow(
 }
 
 @Composable
-private fun VisitRow(visit: DailyRecordVisit) {
+private fun VisitRow(
+    visit: DailyRecordVisit,
+    hospitalInfo: HospitalUiModel?
+) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val primaryText = hospitalInfo?.name ?: "未登録の病院"
         Text(
-            text = "病院ID: ${visit.hospitalId}",
+            text = primaryText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "ID: ${visit.hospitalId}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         visit.note?.takeIf { it.isNotBlank() }?.let {
             Text(
@@ -477,6 +501,18 @@ private fun VisitRow(visit: DailyRecordVisit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+private fun formatMedicationNames(
+    medicationIds: List<Int>,
+    medicineNames: Map<Int, String>
+): String {
+    if (medicationIds.isEmpty()) {
+        return "服薬なし"
+    }
+    return medicationIds.joinToString(separator = ", ") { id ->
+        medicineNames[id] ?: "ID:$id"
     }
 }
 
@@ -556,7 +592,12 @@ private fun CalendarContentsPreview() {
                 currentMonth = YearMonth.of(2025, 1),
                 selectedDate = today,
                 recordsByDate = records,
-                status = CalendarContentStatus.Success
+                status = CalendarContentStatus.Success,
+                medicineNames = mapOf(1 to "睡眠薬A", 2 to "整腸剤B"),
+                hospitalInfos = mapOf(
+                    10 to HospitalUiModel(name = "さくら内科", color = "#FF2196F3"),
+                    12 to HospitalUiModel(name = "ゆめクリニック", color = "#FFFFC107")
+                )
             ),
             onDayClick = {},
             onRetry = {},

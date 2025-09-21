@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 
@@ -40,7 +41,9 @@ class CalendarViewModel @Inject constructor(
             currentMonth = initialMonth,
             selectedDate = initialSelectedDate,
             recordsByDate = emptyMap(),
-            status = CalendarContentStatus.Loading
+            status = CalendarContentStatus.Loading,
+            medicineNames = emptyMap(),
+            hospitalInfos = emptyMap()
         )
     )
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
@@ -50,6 +53,7 @@ class CalendarViewModel @Inject constructor(
 
     init {
         subscribeMonth(initialMonth, force = true)
+        loadMasters()
     }
 
     fun onVisibleMonthChanged(yearMonth: YearMonth) {
@@ -127,6 +131,54 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
+    private fun loadMasters() {
+        loadMedicines()
+        loadHospitals()
+    }
+
+    private fun loadMedicines() {
+        launch {
+            when (val result = medicineUseCase.findAll()) {
+                is AppResult.Success -> {
+                    val names = result.value.associate { it.id to it.name }
+                    _uiState.update { state ->
+                        state.copy(medicineNames = names)
+                    }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { state ->
+                        state.copy(medicineNames = emptyMap())
+                    }
+                    onUnhandledException(result.error)
+                }
+            }
+        }
+    }
+
+    private fun loadHospitals() {
+        launch {
+            when (val result = hospitalUseCase.findAll()) {
+                is AppResult.Success -> {
+                    val infos = result.value.associate { hospital ->
+                        hospital.id to HospitalUiModel(
+                            name = hospital.name,
+                            color = hospital.color
+                        )
+                    }
+                    _uiState.update { state ->
+                        state.copy(hospitalInfos = infos)
+                    }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { state ->
+                        state.copy(hospitalInfos = emptyMap())
+                    }
+                    onUnhandledException(result.error)
+                }
+            }
+        }
+    }
+
     private fun determineEndMonth(minMonth: YearMonth): YearMonth {
         val candidate = YearMonth.now().plusYears(1)
         return if (candidate < minMonth) minMonth else candidate
@@ -165,7 +217,9 @@ data class CalendarUiState(
     val currentMonth: YearMonth,
     val selectedDate: LocalDate,
     val recordsByDate: Map<LocalDate, DailyRecord>,
-    val status: CalendarContentStatus
+    val status: CalendarContentStatus,
+    val medicineNames: Map<Int, String>,
+    val hospitalInfos: Map<Int, HospitalUiModel>
 )
 
 sealed interface CalendarContentStatus {
@@ -173,3 +227,9 @@ sealed interface CalendarContentStatus {
     data object Success : CalendarContentStatus
     data class Error(val message: String) : CalendarContentStatus
 }
+
+@Immutable
+data class HospitalUiModel(
+    val name: String,
+    val color: String
+)

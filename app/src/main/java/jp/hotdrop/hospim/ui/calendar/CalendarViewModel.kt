@@ -184,8 +184,7 @@ class CalendarViewModel @Inject constructor(
         else -> month
     }
 
-    private fun adjustSelectedDate(current: LocalDate?, targetMonth: YearMonth): LocalDate? {
-        current ?: return null
+    private fun adjustSelectedDate(current: LocalDate, targetMonth: YearMonth): LocalDate {
         val currentMonth = YearMonth.from(current)
         if (currentMonth == targetMonth) {
             return clampDate(current)
@@ -210,7 +209,7 @@ data class CalendarUiState(
     val calendarStartMonth: YearMonth,
     val calendarEndMonth: YearMonth,
     val currentMonth: YearMonth,
-    val selectedDate: LocalDate?,
+    val selectedDate: LocalDate,
     val recordsByDate: Map<LocalDate, DailyRecord>,
     val status: CalendarContentStatus,
     val medicineNames: Map<Int, String>,

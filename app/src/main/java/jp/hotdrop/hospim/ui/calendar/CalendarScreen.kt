@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -21,7 +23,6 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +49,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -126,15 +128,10 @@ private fun CalendarContents(
             .collect(onMonthChanged)
     }
 
-    Box(
-        modifier = modifier.fillMaxSize()
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             CalendarHeader(
                 currentMonth = uiState.currentMonth,
@@ -144,9 +141,13 @@ private fun CalendarContents(
                 onClickNext = { onMonthChanged(uiState.currentMonth.plusMonths(1)) }
             )
 
+            Spacer(modifier = Modifier.height(16.dp))
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             ) {
                 Column(modifier = Modifier.padding(8.dp)) {
                     WeekDaysRow(daysOfWeek = daysOfWeek)
@@ -165,30 +166,35 @@ private fun CalendarContents(
                 }
             }
 
-            uiState.selectedDate?.let { selectedDate ->
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
                 DailyRecordSection(
-                    selectedDate = selectedDate,
-                    record = uiState.recordsByDate[selectedDate],
+                    selectedDate = uiState.selectedDate,
+                    record = uiState.recordsByDate[uiState.selectedDate],
                     status = uiState.status,
                     onRetry = onRetry,
                     medicineNames = uiState.medicineNames,
-                    hospitalInfos = uiState.hospitalInfos
+                    hospitalInfos = uiState.hospitalInfos,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
 
-        uiState.selectedDate?.let { selectedDate ->
-            FloatingActionButton(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 24.dp, bottom = 24.dp),
-                onClick = { onEditRecord(selectedDate) }
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = "記録を編集"
-                )
-            }
+        FloatingActionButton(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 24.dp, bottom = 24.dp),
+            onClick = { onEditRecord(uiState.selectedDate) }
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Edit,
+                contentDescription = "記録を編集"
+            )
         }
     }
 }
@@ -345,17 +351,21 @@ private fun DailyRecordSection(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp
+        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
+                modifier = Modifier.padding(bottom = 8.dp),
                 text = formatFullDate(selectedDate),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
@@ -421,52 +431,34 @@ private fun DailyRecordContent(
     hospitalInfos: Map<Int, HospitalUiModel>
 ) {
     if (record == null) {
-        Text(
-            text = "この日の記録はまだありません。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(text = "この日の記録はまだありません。")
         return
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DetailRow(label = "マイルストーン", value = record.milestoneText ?: "設定されていません")
-
         DetailRow(label = "睡眠", value = formatSleep(record.sleepMinutes))
-
-        DetailRow(
-            label = "服薬",
-            value = formatMedicationNames(record.medications, medicineNames)
-        )
-
+        DetailRow(label = "服薬", value = formatMedicationNames(record.medications, medicineNames))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = "受診",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelLarge
             )
             if (record.visits.isEmpty()) {
                 Text(
                     text = "受診なし",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodyMedium
                 )
             } else {
                 record.visits.forEachIndexed { index, visit ->
                     VisitRow(
                         visit = visit,
-                        hospitalInfo = hospitalInfos[visit.hospitalId]
+                        hospitalInfo = hospitalInfos[visit.hospitalId]!!
                     )
-                    if (index != record.visits.lastIndex) {
-                        HorizontalDivider()
-                    }
                 }
             }
         }
-
-        record.note?.takeIf { it.isNotBlank() }?.let { note ->
-            DetailRow(label = "メモ", value = note)
-        }
+        DetailRow(label = "メモ", value = record.note)
 
         record.link?.let { link ->
             DetailRow(label = "リンク", value = formatLink(link))
@@ -477,7 +469,7 @@ private fun DailyRecordContent(
 @Composable
 private fun DetailRow(
     label: String,
-    value: String,
+    value: String?,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -486,39 +478,24 @@ private fun DetailRow(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelLarge
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        HorizontalDivider()
+        Text(text = value ?: "なし")
     }
 }
 
 @Composable
 private fun VisitRow(
     visit: DailyRecordVisit,
-    hospitalInfo: HospitalUiModel?
+    hospitalInfo: HospitalUiModel
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        val primaryText = hospitalInfo?.name ?: "未登録の病院"
-        Text(
-            text = primaryText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = "ID: ${visit.hospitalId}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(text = hospitalInfo.name)
         visit.note?.takeIf { it.isNotBlank() }?.let {
             Text(
                 text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall
             )
         }
     }
@@ -628,13 +605,14 @@ private fun CalendarContentsPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun CalendarNotSelectPreview() {
+    val today = LocalDate.of(2025, 1, 15)
     HospimTheme {
         CalendarContents(
             uiState = CalendarUiState(
                 calendarStartMonth = YearMonth.of(2025, 1),
                 calendarEndMonth = YearMonth.of(2026, 1),
                 currentMonth = YearMonth.of(2025, 1),
-                selectedDate = null,
+                selectedDate = today,
                 recordsByDate = mapOf(),
                 status = CalendarContentStatus.Success,
                 medicineNames = mapOf(),

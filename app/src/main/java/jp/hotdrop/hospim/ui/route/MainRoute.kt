@@ -7,15 +7,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -26,7 +27,6 @@ import jp.hotdrop.hospim.ui.calendar.CalendarScreen
 import jp.hotdrop.hospim.ui.graph.GraphScreen
 import jp.hotdrop.hospim.ui.milestone.MilestoneScreen
 import jp.hotdrop.hospim.ui.setting.SettingScreen
-import jp.hotdrop.hospim.ui.theme.HospimTheme
 
 @Composable
 fun MainRoute() {
@@ -49,14 +49,21 @@ fun MainRoute() {
                                     restoreState = true
                                 }
                             }
-                      },
+                        },
                         icon = {
                             Icon(
                                 imageVector = destination.icon,
                                 contentDescription = stringResource(destination.contentDescriptionResId)
                             )
                         },
-                        label = { Text(text = stringResource(destination.labelResId)) }
+                        label = { Text(text = stringResource(destination.labelResId)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            indicatorColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
                     )
                 }
             }
@@ -87,13 +94,5 @@ private fun MainNavHost(
         composable(GraphDestination.route) { GraphScreen() }
         composable(MilestoneDestination.route) { MilestoneScreen() }
         composable(SettingDestination.route) { SettingScreen() }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun CalendarSelectedPreview() {
-    HospimTheme {
-        MainRoute()
     }
 }

@@ -1,5 +1,6 @@
 package jp.hotdrop.hospim.repository.remote
 
+import android.util.Log
 import dagger.Reusable
 import java.time.LocalDate
 import javax.inject.Inject
@@ -14,24 +15,19 @@ class DailyRecordRemoteDataSource @Inject constructor(
 ) {
     suspend fun fetchAll(): List<DailyRecord> {
         // TODO Firestore からの取得を実装する
+        Log.d("デバッグ", "Firestoreからデータをすべて取得する")
         return emptyList()
     }
 
     suspend fun fetch(date: LocalDate): DailyRecord? {
         // TODO Firestore からの日付指定取得を実装する
+        Log.d("デバッグ", "Firestoreからid=${date.toString()} のデータをすべて取得する")
         return null
     }
 
     suspend fun save(record: DailyRecord) {
         // TODO Firestore への保存を実装する
-    }
-
-    suspend fun delete(date: LocalDate) {
-        // TODO Firestore からの削除を実装する
-    }
-
-    suspend fun enqueue(date: LocalDate) {
-        // TODO Firestore バックアップのキュー処理を実装する
+        Log.d("デバッグ", "Firestoreにデータを保存する")
     }
 
     private fun DailyRecord.toFirestore(): FirestoreDailyRecord =

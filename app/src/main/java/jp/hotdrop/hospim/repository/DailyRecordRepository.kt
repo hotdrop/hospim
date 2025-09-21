@@ -16,15 +16,10 @@ import kotlinx.coroutines.flow.map
 class DailyRecordRepository @Inject constructor(
     private val localDataSource: DailyRecordLocalDataSource,
     private val remoteDataSource: DailyRecordRemoteDataSource
-) {
+) : BaseRepository() {
     fun observe(date: LocalDate): Flow<AppResult<DailyRecord?>> =
         localDataSource.observe(date)
             .map { record -> AppResult.Success(record) }
-            .catch { error -> AppResult.Failure(error) }
-
-    fun observeAll(): Flow<AppResult<List<DailyRecord>>> =
-        localDataSource.observeAll()
-            .map { records -> AppResult.Success(records) }
             .catch { error -> AppResult.Failure(error) }
 
     fun observeRange(startAt: LocalDate, endAt: LocalDate): Flow<AppResult<List<DailyRecord>>> =
@@ -32,13 +27,16 @@ class DailyRecordRepository @Inject constructor(
             .map { records -> AppResult.Success(records) }
             .catch { error -> AppResult.Failure(error) }
 
+    fun observeAll(): Flow<AppResult<List<DailyRecord>>> =
+        localDataSource.observeAll()
+            .map { records -> AppResult.Success(records) }
+            .catch { error -> AppResult.Failure(error) }
+
     suspend fun save(record: DailyRecord): AppCompletable {
-        return try {
+        return execComplete {
             localDataSource.save(record)
             remoteDataSource.save(record)
             AppCompletable.Complete
-        } catch (throwable: Throwable) {
-            AppCompletable.Failure(throwable)
         }
     }
 }

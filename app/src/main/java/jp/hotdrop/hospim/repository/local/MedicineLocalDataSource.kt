@@ -1,7 +1,6 @@
 package jp.hotdrop.hospim.repository.local
 
 import dagger.Reusable
-import jp.hotdrop.hospim.model.Hospital
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.repository.local.dao.MedicineDao

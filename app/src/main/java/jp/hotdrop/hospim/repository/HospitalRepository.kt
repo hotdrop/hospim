@@ -12,30 +12,34 @@ import jp.hotdrop.hospim.repository.remote.HospitalRemoteDataSource
 class HospitalRepository @Inject constructor(
     private val localDataSource: HospitalLocalDataSource,
     private val remoteDataSource: HospitalRemoteDataSource
-) {
+) : BaseRepository() {
+
+    /**
+     * 登録されているすべての病院情報を取得する
+     */
     suspend fun findAll(): AppResult<List<Hospital>> {
-        return try {
-            AppResult.Success(localDataSource.findAll())
-        } catch (throwable: Throwable) {
-            AppResult.Failure(throwable)
+        return execResult {
+            localDataSource.findAll()
         }
     }
 
+    /**
+     * 指定したIDの病院情報を取得する
+     */
     suspend fun find(id: Int): AppResult<Hospital?> {
-        return try {
-            AppResult.Success(localDataSource.find(id))
-        } catch (throwable: Throwable) {
-            AppResult.Failure(throwable)
+        return execResult {
+            localDataSource.find(id)
         }
     }
 
+    /**
+     * 病院情報を保存する
+     */
     suspend fun save(hospital: Hospital): AppCompletable {
-        return try {
+        return execComplete {
             val persistedId = localDataSource.save(hospital)
             remoteDataSource.save(hospital.copy(id = persistedId))
             AppCompletable.Complete
-        } catch (throwable: Throwable) {
-            AppCompletable.Failure(throwable)
         }
     }
 }

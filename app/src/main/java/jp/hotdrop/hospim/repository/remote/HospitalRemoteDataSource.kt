@@ -1,5 +1,6 @@
 package jp.hotdrop.hospim.repository.remote
 
+import android.util.Log
 import dagger.Reusable
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.Hospital
@@ -11,20 +12,19 @@ class HospitalRemoteDataSource @Inject constructor(
 ) {
     suspend fun fetchAll(): List<Hospital> {
         // TODO Firestore からの取得を実装する
+        Log.d("デバッグ", "Firestoreからデータをすべて取得する")
         return emptyList()
     }
 
     suspend fun fetch(id: Int): Hospital? {
         // TODO Firestore からの単体取得を実装する
+        Log.d("デバッグ", "Firestoreからid=$id のデータをすべて取得する")
         return null
     }
 
     suspend fun save(hospital: Hospital) {
         // TODO Firestore への保存を実装する
-    }
-
-    suspend fun delete(id: Int) {
-        // TODO Firestore からの削除を実装する
+        Log.d("デバッグ", "Firestoreにデータを保存する")
     }
 
     private fun Hospital.toFirestore(): FirestoreHospital =

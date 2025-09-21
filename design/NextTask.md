@@ -3,11 +3,37 @@
 
 # 目的
 Jetpack Composeを使って以下のクラスを完成させてください。
-- CalendarScreen.kt
-- CalendarViewModel.kt
+- SettingScreen.kt
+- SettingViewModel.kt
 
 # やること
-- カレンダー画面の仕様は`./ADR-001.md`をよく読みましょう。
-- Screenでは必ずPreviewを実装しましょう。
-- ScreenでPreviewを実装する際、絶対にViewModelをモックしてはいけません。既存コードのコメントに記載された内容を遵守しましょう
-- カレンダーライブラリは`com.kizitonwose.calendar`を使ってください。依存関係は追加済みです。
+- 設定画面の仕様は`./ADR-001.md`をよく読みましょう。
+- ログインやログアウト機能は未実装です。ViewModelのメソッドの中身はTODOとしてください。
+- リストア機能は未実装です。ViewModelのメソッドの中身はTODOとしてください。
+- 以下のメニューを列挙してください。
+  - アカウント表示枠(FlutterでいうListTileのようなイメージ)
+      - leading: peopleのCircleアイコン
+      - title
+          - ログインしている場合: メールアドレス
+          - 未ログインの場合: "未ログインです"という文字列
+      - subtitle
+          - ログインしている場合: ニックネーム
+          - 未ログインの場合: ハイフン
+      - trailing:
+          - ログインしている場合: ログアウトボタン（outlinebutton)
+          - 未ログインの場合: ログインボタン(通常のButton)
+  - リストアメニュー
+      - Firestoreリストア操作を提供（全量取得→未存在日付のみ挿入）。
+      - タップすると警告表示（ネットワークから取得する旨）
+  - お薬メニュー
+      - leading: お薬のアイコン
+      - title: "お薬情報の管理"という文字列
+      - subtitle: 登録されている薬の数を表示
+      - trailing: ">"アイコンを表示
+      - タップするとお薬マスター登録編集画面へ
+  - 病院メニュー
+      - leading: 病院のアイコン
+      - title: "病院情報の管理"という文字列
+      - subtitle: 登録されている病院数を表示
+      - trailing: ">"アイコンを表示
+      - タップすると病院マスター登録編集画面へ

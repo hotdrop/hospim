@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,10 +19,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -69,7 +72,7 @@ import kotlin.LazyThreadSafetyMode
 @Composable
 fun CalendarScreen(
     modifier: Modifier = Modifier,
-    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(),
+    contentPadding: PaddingValues = PaddingValues(),
     onEditRecord: (LocalDate) -> Unit = {},
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
@@ -123,50 +126,70 @@ private fun CalendarContents(
             .collect(onMonthChanged)
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    Box(
+        modifier = modifier.fillMaxSize()
     ) {
-        CalendarHeader(
-            currentMonth = uiState.currentMonth,
-            canNavigatePrevious = uiState.currentMonth > uiState.calendarStartMonth,
-            canNavigateNext = uiState.currentMonth < uiState.calendarEndMonth,
-            onClickPrevious = { onMonthChanged(uiState.currentMonth.minusMonths(1)) },
-            onClickNext = { onMonthChanged(uiState.currentMonth.plusMonths(1)) }
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(modifier = Modifier.padding(8.dp)) {
-                WeekDaysRow(daysOfWeek = daysOfWeek)
-                HorizontalCalendar(
-                    state = calendarState,
-                    dayContent = { day ->
-                        val record = uiState.recordsByDate[day.date]
-                        CalendarDayCell(
-                            day = day,
-                            record = record,
-                            isSelected = day.date == uiState.selectedDate,
-                            onClick = onDayClick
-                        )
-                    }
+            CalendarHeader(
+                currentMonth = uiState.currentMonth,
+                canNavigatePrevious = uiState.currentMonth > uiState.calendarStartMonth,
+                canNavigateNext = uiState.currentMonth < uiState.calendarEndMonth,
+                onClickPrevious = { onMonthChanged(uiState.currentMonth.minusMonths(1)) },
+                onClickNext = { onMonthChanged(uiState.currentMonth.plusMonths(1)) }
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(8.dp)) {
+                    WeekDaysRow(daysOfWeek = daysOfWeek)
+                    HorizontalCalendar(
+                        state = calendarState,
+                        dayContent = { day ->
+                            val record = uiState.recordsByDate[day.date]
+                            CalendarDayCell(
+                                day = day,
+                                record = record,
+                                isSelected = day.date == uiState.selectedDate,
+                                onClick = onDayClick
+                            )
+                        }
+                    )
+                }
+            }
+
+            uiState.selectedDate?.let { selectedDate ->
+                DailyRecordSection(
+                    selectedDate = selectedDate,
+                    record = uiState.recordsByDate[selectedDate],
+                    status = uiState.status,
+                    onRetry = onRetry,
+                    medicineNames = uiState.medicineNames,
+                    hospitalInfos = uiState.hospitalInfos
                 )
             }
         }
 
-        DailyRecordSection(
-            selectedDate = uiState.selectedDate,
-            record = uiState.recordsByDate[uiState.selectedDate],
-            status = uiState.status,
-            onRetry = onRetry,
-            onEdit = onEditRecord,
-            medicineNames = uiState.medicineNames,
-            hospitalInfos = uiState.hospitalInfos
-        )
+        uiState.selectedDate?.let { selectedDate ->
+            FloatingActionButton(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 24.dp, bottom = 24.dp),
+                onClick = { onEditRecord(selectedDate) }
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = "記録を編集"
+                )
+            }
+        }
     }
 }
 
@@ -316,19 +339,20 @@ private fun DailyRecordSection(
     record: DailyRecord?,
     status: CalendarContentStatus,
     onRetry: () -> Unit,
-    onEdit: (LocalDate) -> Unit,
     medicineNames: Map<Int, String>,
     hospitalInfos: Map<Int, HospitalUiModel>,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -353,10 +377,6 @@ private fun DailyRecordSection(
                         hospitalInfos = hospitalInfos
                     )
                 }
-            }
-
-            FilledTonalButton(onClick = { onEdit(selectedDate) }) {
-                Text(text = "編集")
             }
         }
     }
@@ -560,11 +580,9 @@ private fun daysOfWeek(firstDayOfWeek: DayOfWeek): List<DayOfWeek> {
 }
 
 private fun Modifier.clickableWithRole(onClick: () -> Unit): Modifier =
-    this.then(
-        clickable(
-            onClick = onClick,
-            role = Role.Button
-        )
+    this.clickable(
+        onClick = onClick,
+        role = Role.Button
     )
 
 private val MONTH_FORMATTER: DateTimeFormatter by lazy(LazyThreadSafetyMode.NONE) {
@@ -598,6 +616,29 @@ private fun CalendarContentsPreview() {
                     10 to HospitalUiModel(name = "さくら内科", color = "#FF2196F3"),
                     12 to HospitalUiModel(name = "ゆめクリニック", color = "#FFFFC107")
                 )
+            ),
+            onDayClick = {},
+            onRetry = {},
+            onMonthChanged = {},
+            onEditRecord = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CalendarNotSelectPreview() {
+    HospimTheme {
+        CalendarContents(
+            uiState = CalendarUiState(
+                calendarStartMonth = YearMonth.of(2025, 1),
+                calendarEndMonth = YearMonth.of(2026, 1),
+                currentMonth = YearMonth.of(2025, 1),
+                selectedDate = null,
+                recordsByDate = mapOf(),
+                status = CalendarContentStatus.Success,
+                medicineNames = mapOf(),
+                hospitalInfos = mapOf()
             ),
             onDayClick = {},
             onRetry = {},

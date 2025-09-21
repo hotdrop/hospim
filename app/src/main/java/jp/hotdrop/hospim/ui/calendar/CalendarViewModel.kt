@@ -15,7 +15,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 
@@ -27,8 +26,8 @@ class CalendarViewModel @Inject constructor(
 ) : BaseViewModel() {
 
     private val minMonth = YearMonth.of(2025, 1)
-    private val maxMonth = determineEndMonth(minMonth)
     private val minDate = minMonth.atDay(1)
+    private val maxMonth = YearMonth.of(2030, 12)
     private val maxDate = maxMonth.atEndOfMonth()
 
     private val initialSelectedDate = clampDate(LocalDate.now())
@@ -179,18 +178,14 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
-    private fun determineEndMonth(minMonth: YearMonth): YearMonth {
-        val candidate = YearMonth.now().plusYears(1)
-        return if (candidate < minMonth) minMonth else candidate
-    }
-
     private fun coerceMonth(month: YearMonth): YearMonth = when {
         month < minMonth -> minMonth
         month > maxMonth -> maxMonth
         else -> month
     }
 
-    private fun adjustSelectedDate(current: LocalDate, targetMonth: YearMonth): LocalDate {
+    private fun adjustSelectedDate(current: LocalDate?, targetMonth: YearMonth): LocalDate? {
+        current ?: return null
         val currentMonth = YearMonth.from(current)
         if (currentMonth == targetMonth) {
             return clampDate(current)
@@ -215,7 +210,7 @@ data class CalendarUiState(
     val calendarStartMonth: YearMonth,
     val calendarEndMonth: YearMonth,
     val currentMonth: YearMonth,
-    val selectedDate: LocalDate,
+    val selectedDate: LocalDate?,
     val recordsByDate: Map<LocalDate, DailyRecord>,
     val status: CalendarContentStatus,
     val medicineNames: Map<Int, String>,

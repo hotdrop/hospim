@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -22,6 +23,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import jp.hotdrop.hospim.ui.calendar.CalendarScreen
 import jp.hotdrop.hospim.ui.graph.GraphScreen
@@ -36,9 +38,11 @@ fun MainRoute() {
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             NavigationBar(modifier = Modifier.testTag("BottomNavigation")) {
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentDestination = navBackStackEntry?.destination
+
                 MainTabDestination.all.forEach { destination ->
-                    val current = navController.currentDestination
-                    val selected = current?.hierarchy?.any { it.route == destination.route } == true
+                    val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
                     NavigationBarItem(
                         selected = selected,
                         onClick = {

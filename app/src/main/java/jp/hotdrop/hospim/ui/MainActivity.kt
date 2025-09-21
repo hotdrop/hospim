@@ -1,4 +1,4 @@
-package jp.hotdrop.hospim
+package jp.hotdrop.hospim.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

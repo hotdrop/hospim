@@ -282,7 +282,7 @@ private fun CalendarDayCell(
                 append("、記録あり")
             }
             if (hasMilestone) {
-                append("、マイルストーンあり")
+                append("、出来事あり")
             }
             if (day.position != DayPosition.MonthDate) {
                 append("、当月外")

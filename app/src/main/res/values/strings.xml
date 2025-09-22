@@ -4,8 +4,8 @@
     <string name="navigation_calendar_content_description">カレンダー画面へ移動</string>
     <string name="navigation_graph">グラフ</string>
     <string name="navigation_graph_content_description">グラフ画面へ移動</string>
-    <string name="navigation_milestone">マイルストーン</string>
-    <string name="navigation_milestone_content_description">マイルストーン画面へ移動</string>
+    <string name="navigation_milestone">出来事</string>
+    <string name="navigation_milestone_content_description">出来事画面へ移動</string>
     <string name="navigation_setting">設定</string>
     <string name="navigation_setting_content_description">設定画面へ移動</string>
     <string name="medicine_screen_title">お薬情報</string>
@@ -58,10 +58,10 @@
     <string name="daily_record_visit_hospital_label">病院</string>
     <string name="daily_record_visit_edit_icon">受診内容を編集</string>
     <string name="daily_record_visit_delete_icon">受診を削除</string>
-    <string name="daily_record_milestone_title">マイルストーン（任意）</string>
+    <string name="daily_record_milestone_title">出来事（任意）</string>
     <string name="daily_record_milestone_label">概要（最大2行）</string>
     <string name="daily_record_note_title">note（任意）</string>
-    <string name="daily_record_note_label">症状・出来事メモ</string>
+    <string name="daily_record_note_label">その他症状メモ</string>
     <string name="daily_record_link_title">リンク（任意）</string>
     <string name="daily_record_link_url_label">URL</string>
     <string name="daily_record_link_description_label">説明（任意）</string>
@@ -72,8 +72,8 @@
     <string name="daily_record_navigate_up">前の画面に戻る</string>
     <string name="milestone_sort_latest">新しい順</string>
     <string name="milestone_sort_oldest">古い順</string>
-    <string name="milestone_empty_title">表示できるマイルストーンがありません</string>
-    <string name="milestone_empty_supporting">日々の記録でマイルストーンや受診情報を追加してください</string>
+    <string name="milestone_empty_title">表示できる出来事がありません</string>
+    <string name="milestone_empty_supporting">日々の記録で出来事や受診情報を追加してください</string>
     <string name="milestone_error_title">読み込みに失敗しました</string>
     <string name="milestone_retry">再読み込み</string>
     <string name="milestone_year_title">%1$d年</string>

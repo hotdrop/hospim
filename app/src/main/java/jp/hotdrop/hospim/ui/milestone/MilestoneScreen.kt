@@ -377,7 +377,7 @@ private fun MilestoneScreenPreview() {
                 MilestoneTextEntry(
                     id = "milestone-2025-09-16",
                     date = LocalDate.of(2025, 9, 16),
-                    text = "マイルストーンに記載した文字です"
+                    text = "出来事に記載した文字です"
                 ),
                 MilestoneTextEntry(
                     id = "milestone-2025-09-13",

@@ -1,5 +1,6 @@
 package jp.hotdrop.hospim.ui.setting
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.LocalHospital
@@ -36,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -45,6 +49,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 
 @Composable
@@ -257,14 +262,14 @@ private fun SettingNavigationCard(
         modifier = modifier.fillMaxWidth()
     ) {
         SettingNavigationItem(
-            icon = Icons.Outlined.Medication,
+            iconRes = R.drawable.ic_medicine,
             title = "お薬情報の管理",
             subtitle = countLabel(medicineCount),
             onClick = onNavigateToMedicine
         )
         HorizontalDivider()
         SettingNavigationItem(
-            icon = Icons.Outlined.LocalHospital,
+            iconRes = R.drawable.ic_hospital,
             title = "病院情報の管理",
             subtitle = countLabel(hospitalCount),
             onClick = onNavigateToHospital
@@ -274,7 +279,7 @@ private fun SettingNavigationCard(
 
 @Composable
 private fun SettingNavigationItem(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -299,7 +304,8 @@ private fun SettingNavigationItem(
         },
         leadingContent = {
             Icon(
-                imageVector = icon,
+                modifier = Modifier.size(24.dp),
+                painter = painterResource(id = iconRes),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )

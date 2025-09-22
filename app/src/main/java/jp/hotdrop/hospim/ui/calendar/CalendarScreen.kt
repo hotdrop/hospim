@@ -443,7 +443,7 @@ private fun DailyRecordContent(
         DetailRow(label = "服薬", value = formatMedicationNames(record.medications, medicineNames))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "受診",
+                text = "通院",
                 style = MaterialTheme.typography.labelLarge
             )
             if (record.visits.isEmpty()) {

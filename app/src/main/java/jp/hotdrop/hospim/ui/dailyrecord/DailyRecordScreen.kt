@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,10 +67,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Devices
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
@@ -467,24 +468,36 @@ private fun SleepDurationSection(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
-                value = hourInput,
-                onValueChange = onHourChange,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_label)) },
-                placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-            OutlinedTextField(
-                value = minuteInput,
-                onValueChange = onMinuteChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_label)) },
-                placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = hourInput,
+                    onValueChange = onHourChange,
+                    modifier = Modifier.width(96.dp),
+                    label = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_placeholder)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    )
+                )
+                OutlinedTextField(
+                    value = minuteInput,
+                    onValueChange = onMinuteChange,
+                    modifier = Modifier.width(96.dp),
+                    label = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_placeholder)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    )
+                )
+            }
             Text(
                 text = stringResource(id = R.string.daily_record_sleep_supporting_text),
                 style = MaterialTheme.typography.bodySmall,
@@ -729,7 +742,7 @@ private fun ExposedDropdownMenuField(
         ) {
             OutlinedTextField(
                 modifier = Modifier
-                    .menuAnchor()
+                    .menuAnchor(MenuAnchorType.PrimaryEditable, true)
                     .fillMaxWidth(),
                 value = selectedHospital?.name ?: "",
                 onValueChange = {},

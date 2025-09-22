@@ -4,7 +4,7 @@ data class FirestoreHospital(
     val id: Int,
     val name: String,
     val note: String?,
-    val color: String
+    val color: String  // wireが入る
 ) {
     companion object {
         const val COLLECTION = "hospitals"

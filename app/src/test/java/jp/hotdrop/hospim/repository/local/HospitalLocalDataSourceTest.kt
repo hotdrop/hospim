@@ -1,6 +1,7 @@
 package jp.hotdrop.hospim.repository.local
 
 import jp.hotdrop.hospim.model.Hospital
+import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.repository.local.dao.HospitalDao
 import jp.hotdrop.hospim.repository.local.entities.HospitalEntity
 import kotlinx.coroutines.test.runTest
@@ -13,8 +14,8 @@ class HospitalLocalDataSourceTest {
     fun `findAll converts entities`() = runTest {
         val dao = object : HospitalDao {
             override suspend fun findAll(): List<HospitalEntity> = listOf(
-                HospitalEntity(id = 1, name = "Hospital A", note = "memo", color = "#FFFFFFFF"),
-                HospitalEntity(id = 2, name = "Hospital B", note = null, color = "#FF112233")
+                HospitalEntity(id = 1, name = "Hospital A", note = "memo", color = "Blue"),
+                HospitalEntity(id = 2, name = "Hospital B", note = null, color = "Green")
             )
 
             override suspend fun find(id: Int): HospitalEntity? = error("not used")
@@ -28,8 +29,8 @@ class HospitalLocalDataSourceTest {
 
         assertEquals(
             listOf(
-                Hospital(id = 1, name = "Hospital A", note = "memo", color = "#FFFFFFFF"),
-                Hospital(id = 2, name = "Hospital B", note = null, color = "#FF112233")
+                Hospital(id = 1, name = "Hospital A", note = "memo", color = HospitalColor.Blue),
+                Hospital(id = 2, name = "Hospital B", note = null, color = HospitalColor.Green)
             ),
             result
         )
@@ -69,7 +70,7 @@ class HospitalLocalDataSourceTest {
         val dataSource = HospitalLocalDataSource(dao)
 
         val resultId = dataSource.save(
-            Hospital(id = 0, name = "Hospital C", note = null, color = "#FFFFFFFF")
+            Hospital(id = 0, name = "Hospital C", note = null, color = HospitalColor.Red)
         )
 
         assertEquals(8, resultId)

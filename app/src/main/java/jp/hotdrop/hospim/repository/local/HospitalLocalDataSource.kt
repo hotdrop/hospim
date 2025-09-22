@@ -3,6 +3,7 @@ package jp.hotdrop.hospim.repository.local
 import dagger.Reusable
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.Hospital
+import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.repository.local.dao.HospitalDao
 import jp.hotdrop.hospim.repository.local.entities.HospitalEntity
 
@@ -24,20 +25,20 @@ class HospitalLocalDataSource @Inject constructor(
         }
     }
 
-    private fun HospitalEntity.toModel(): Hospital =
-        Hospital(
-            id = id,
-            name = name,
-            note = note,
-            color = color
-        )
-
     private fun Hospital.toEntity(): HospitalEntity =
         HospitalEntity(
             id = if (id > 0) id else 0,
             name = name,
             note = note,
-            color = color
+            color = color.wire
+        )
+
+    private fun HospitalEntity.toModel(): Hospital =
+        Hospital(
+            id = id,
+            name = name,
+            note = note,
+            color = HospitalColor.fromWire(color)
         )
 
     private companion object {

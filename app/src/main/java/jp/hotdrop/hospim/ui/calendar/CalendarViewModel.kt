@@ -7,6 +7,7 @@ import java.time.YearMonth
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.DailyRecord
+import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
 import jp.hotdrop.hospim.usecase.HospitalUseCase
@@ -225,5 +226,5 @@ sealed interface CalendarContentStatus {
 @Immutable
 data class HospitalUiModel(
     val name: String,
-    val color: String
+    val color: HospitalColor
 )

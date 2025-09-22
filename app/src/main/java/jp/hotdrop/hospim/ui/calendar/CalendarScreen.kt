@@ -58,7 +58,9 @@ import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.DailyRecordVisit
+import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.model.RecordLink
+import jp.hotdrop.hospim.model.toComposeColor
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 import java.time.DayOfWeek
 import java.time.Instant
@@ -491,7 +493,10 @@ private fun VisitRow(
     hospitalInfo: HospitalUiModel
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(text = hospitalInfo.name)
+        Text(
+            text = hospitalInfo.name,
+            color = hospitalInfo.color.toComposeColor()
+        )
         visit.note?.takeIf { it.isNotBlank() }?.let {
             Text(
                 text = it,
@@ -590,8 +595,8 @@ private fun CalendarContentsPreview() {
                 status = CalendarContentStatus.Success,
                 medicineNames = mapOf(1 to "睡眠薬A", 2 to "整腸剤B"),
                 hospitalInfos = mapOf(
-                    10 to HospitalUiModel(name = "さくら内科", color = "#FF2196F3"),
-                    12 to HospitalUiModel(name = "ゆめクリニック", color = "#FFFFC107")
+                    10 to HospitalUiModel(name = "さくら内科", color = HospitalColor.Blue),
+                    12 to HospitalUiModel(name = "ゆめクリニック", color = HospitalColor.Green)
                 )
             ),
             onDayClick = {},

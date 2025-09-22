@@ -4,6 +4,7 @@ import android.util.Log
 import dagger.Reusable
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.Hospital
+import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.repository.remote.entities.FirestoreHospital
 
 @Reusable
@@ -32,7 +33,7 @@ class HospitalRemoteDataSource @Inject constructor(
             id = id,
             name = name,
             note = note,
-            color = color
+            color = color.wire
         )
 
     private fun FirestoreHospital.toModel(): Hospital =
@@ -40,6 +41,6 @@ class HospitalRemoteDataSource @Inject constructor(
             id = id,
             name = name,
             note = note,
-            color = color
+            color = HospitalColor.fromWire(color)
         )
 }

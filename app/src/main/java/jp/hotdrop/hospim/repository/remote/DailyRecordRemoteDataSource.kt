@@ -21,7 +21,7 @@ class DailyRecordRemoteDataSource @Inject constructor(
 
     suspend fun fetch(date: LocalDate): DailyRecord? {
         // TODO Firestore からの日付指定取得を実装する
-        Log.d("デバッグ", "Firestoreからid=${date.toString()} のデータをすべて取得する")
+        Log.d("デバッグ", "Firestoreからid=$date のデータをすべて取得する")
         return null
     }
 

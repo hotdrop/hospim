@@ -687,7 +687,6 @@ private fun sampleRecord(date: LocalDate, milestone: String? = null): DailyRecor
 @Preview(showBackground = true)
 @Composable
 private fun CalendarLongValuePreview() {
-    val today = LocalDate.of(2025, 1, 15)
     HospimTheme {
         val today = LocalDate.of(2025, 1, 15)
         val records = mapOf(

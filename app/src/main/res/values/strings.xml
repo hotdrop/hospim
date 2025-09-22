@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">hospim</string>
+    <string name="app_name">見守管理</string>
     <string name="navigation_calendar">カレンダー</string>
     <string name="navigation_calendar_content_description">カレンダー画面へ移動</string>
     <string name="navigation_graph">グラフ</string>

@@ -77,4 +77,19 @@
     <string name="milestone_error_title">読み込みに失敗しました</string>
     <string name="milestone_retry">再読み込み</string>
     <string name="milestone_year_title">%1$d年</string>
+    <string name="graph_range_one_month">1ヶ月</string>
+    <string name="graph_range_three_months">3ヶ月</string>
+    <string name="graph_range_six_months">6ヶ月</string>
+    <string name="graph_header_format">直近%1$sの睡眠状況</string>
+    <string name="graph_average_sleep_summary">平均睡眠時間: %1$s</string>
+    <string name="graph_legend_title">凡例</string>
+    <string name="graph_sleep_hours_label">睡眠時間</string>
+    <string name="graph_moving_average_label">%1$d日移動平均</string>
+    <string name="graph_sleep_medication_label">睡眠薬を服用</string>
+    <string name="graph_other_medication_label">その他の薬を服用</string>
+    <string name="graph_error_title">読み込みに失敗しました</string>
+    <string name="graph_retry">再読み込み</string>
+    <string name="graph_empty_title">表示できるデータがありません</string>
+    <string name="graph_empty_supporting">日々の記録で睡眠時間や服薬情報を登録してください</string>
+    <string name="graph_loading_label">データを読み込み中です…</string>
 </resources>

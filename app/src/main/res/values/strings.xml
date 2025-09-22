@@ -70,4 +70,11 @@
     <string name="daily_record_dialog_save">保存</string>
     <string name="daily_record_dialog_cancel">キャンセル</string>
     <string name="daily_record_navigate_up">前の画面に戻る</string>
+    <string name="milestone_sort_latest">新しい順</string>
+    <string name="milestone_sort_oldest">古い順</string>
+    <string name="milestone_empty_title">表示できるマイルストーンがありません</string>
+    <string name="milestone_empty_supporting">日々の記録でマイルストーンや受診情報を追加してください</string>
+    <string name="milestone_error_title">読み込みに失敗しました</string>
+    <string name="milestone_retry">再読み込み</string>
+    <string name="milestone_year_title">%1$d年</string>
 </resources>

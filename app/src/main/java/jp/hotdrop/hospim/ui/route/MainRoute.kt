@@ -114,7 +114,13 @@ private fun MainNavHost(
             )
         }
         composable(GraphDestination.route) { GraphScreen() }
-        composable(MilestoneDestination.route) { MilestoneScreen() }
+        composable(MilestoneDestination.route) {
+            MilestoneScreen(
+                onNavigateToDailyRecord = { date ->
+                    navController.navigate("$DailyRecordRoute/$date")
+                }
+            )
+        }
         composable(SettingDestination.route) { backStackEntry ->
             val viewModel: SettingViewModel = hiltViewModel(backStackEntry)
             val medicineUpdated by backStackEntry.savedStateHandle

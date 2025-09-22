@@ -141,13 +141,18 @@ class MilestoneViewModel @Inject constructor(
         }
 
         val entries = mutableListOf<MilestoneEntry>()
+        val visitCounterByDate = mutableMapOf<LocalDate, Int>()
+        val milestoneCounterByDate = mutableMapOf<LocalDate, Int>()
+
         records.forEach { record ->
             val date = record.date
-            record.visits.forEachIndexed { index, visit ->
+            record.visits.forEach { visit ->
+                val visitIndex = visitCounterByDate.getOrElse(date) { 0 }
+                visitCounterByDate[date] = visitIndex + 1
                 val hospital = hospitalMap[visit.hospitalId]
                 val note = visit.note?.trim()?.takeIf { it.isNotEmpty() }
                 entries += MilestoneVisitEntry(
-                    id = "visit-${'$'}date-${'$'}index",
+                    id = "visit-$date-$visitIndex",
                     date = date,
                     hospitalName = hospital?.name,
                     hospitalColor = hospital?.color,
@@ -156,8 +161,10 @@ class MilestoneViewModel @Inject constructor(
             }
             val milestoneText = record.milestoneText?.trim()?.takeIf { it.isNotEmpty() }
             if (milestoneText != null) {
+                val milestoneIndex = milestoneCounterByDate.getOrElse(date) { 0 }
+                milestoneCounterByDate[date] = milestoneIndex + 1
                 entries += MilestoneTextEntry(
-                    id = "milestone-${'$'}date",
+                    id = "milestone-$date-$milestoneIndex",
                     date = date,
                     text = milestoneText
                 )

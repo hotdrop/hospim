@@ -67,7 +67,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MenuAnchorType
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Devices
@@ -248,7 +251,10 @@ private fun DailyRecordForm(
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
-            SectionTitle(text = stringResource(id = R.string.daily_record_sleep_title))
+            SectionTitle(
+                text = stringResource(id = R.string.daily_record_sleep_title),
+                icon = painterResource(id = R.drawable.ic_sleep)
+            )
             Spacer(modifier = Modifier.height(12.dp))
             SleepDurationSection(
                 hourInput = uiState.sleepHourInput,
@@ -259,7 +265,10 @@ private fun DailyRecordForm(
         }
 
         item {
-            SectionTitle(text = stringResource(id = R.string.daily_record_medication_title))
+            SectionTitle(
+                text = stringResource(id = R.string.daily_record_medication_title),
+                icon = painterResource(id = R.drawable.ic_medicine)
+            )
             Spacer(modifier = Modifier.height(12.dp))
             MedicationSection(
                 medicines = uiState.medicines,
@@ -285,7 +294,10 @@ private fun DailyRecordForm(
         }
 
         item {
-            SectionTitle(text = stringResource(id = R.string.daily_record_milestone_title))
+            SectionTitle(
+                text = stringResource(id = R.string.daily_record_milestone_title),
+                icon = painterResource(id = R.drawable.ic_milestone)
+            )
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = uiState.milestoneText,
@@ -298,7 +310,10 @@ private fun DailyRecordForm(
         }
 
         item {
-            SectionTitle(text = stringResource(id = R.string.daily_record_note_title))
+            SectionTitle(
+                text = stringResource(id = R.string.daily_record_note_title),
+                icon = painterResource(R.drawable.ic_note)
+            )
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = uiState.note,
@@ -311,7 +326,10 @@ private fun DailyRecordForm(
         }
 
         item {
-            SectionTitle(text = stringResource(id = R.string.daily_record_link_title))
+            SectionTitle(
+                text = stringResource(id = R.string.daily_record_link_title),
+                icon = painterResource(R.drawable.ic_video)
+            )
             Spacer(modifier = Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -423,12 +441,27 @@ private fun DailyRecordErrorContent(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold
-    )
+private fun SectionTitle(
+    text: String,
+    icon: Painter,
+    contentDescription: String? = null
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
 }
 
 @Composable
@@ -442,7 +475,10 @@ private fun SectionHeaderWithAction(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SectionTitle(text = title)
+        SectionTitle(
+            text = title,
+            icon = painterResource(R.drawable.ic_hospital)
+        )
         TextButton(onClick = onActionClick) {
             Icon(imageVector = Icons.Outlined.Add, contentDescription = null)
             Spacer(modifier = Modifier.size(4.dp))
@@ -498,11 +534,6 @@ private fun SleepDurationSection(
                     )
                 )
             }
-            Text(
-                text = stringResource(id = R.string.daily_record_sleep_supporting_text),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

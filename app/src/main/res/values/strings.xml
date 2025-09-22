@@ -44,7 +44,6 @@
     <string name="daily_record_sleep_hour_placeholder">例: 6</string>
     <string name="daily_record_sleep_minute_label">分</string>
     <string name="daily_record_sleep_minute_placeholder">例: 30</string>
-    <string name="daily_record_sleep_supporting_text">時間と分を入力すると自動的に合計分数に換算されます</string>
     <string name="daily_record_medication_title">服薬（任意）</string>
     <string name="daily_record_medication_empty">登録されているお薬がありません</string>
     <string name="daily_record_medication_toggle_inactive">使用頻度の低いお薬を表示</string>

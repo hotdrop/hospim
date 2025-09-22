@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,12 +50,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizitonwose.calendar.compose.HorizontalCalendar
 import com.kizitonwose.calendar.compose.rememberCalendarState
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
+import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.DailyRecordVisit
 import jp.hotdrop.hospim.model.HospitalColor
@@ -373,6 +376,8 @@ private fun DailyRecordSection(
                 fontWeight = FontWeight.SemiBold
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
             AnimatedContent(
                 targetState = status to record,
                 label = "dailyRecord"
@@ -438,20 +443,18 @@ private fun DailyRecordContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        DetailRow(label = "マイルストーン", value = record.milestoneText ?: "設定されていません")
-        DetailRow(label = "睡眠", value = formatSleep(record.sleepMinutes))
-        DetailRow(label = "服薬", value = formatMedicationNames(record.medications, medicineNames))
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "通院",
-                style = MaterialTheme.typography.labelLarge
-            )
-            if (record.visits.isEmpty()) {
-                Text(
-                    text = "受診なし",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            } else {
+        DetailOneLineRow(
+            label = "睡眠",
+            value = formatSleep(record.sleepMinutes),
+            icon = painterResource(R.drawable.ic_sleep)
+        )
+        DetailOneLineRow(
+            label = "服薬",
+            value = formatMedicationNames(record.medications, medicineNames),
+            icon = painterResource(R.drawable.ic_medicine)
+        )
+        if (record.visits.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 record.visits.forEachIndexed { index, visit ->
                     VisitRow(
                         visit = visit,
@@ -460,30 +463,43 @@ private fun DailyRecordContent(
                 }
             }
         }
-        DetailRow(label = "メモ", value = record.note)
-
+        record.note?.let {
+            DetailRow(
+                label = "メモ",
+                value = it,
+                icon = painterResource(R.drawable.ic_note)
+            )
+        }
         record.link?.let { link ->
-            DetailRow(label = "リンク", value = formatLink(link))
+            DetailRow(
+                label = "リンク",
+                value = formatLink(link),
+                icon = painterResource(R.drawable.ic_video)
+            )
         }
     }
 }
 
 @Composable
-private fun DetailRow(
+private fun DetailOneLineRow(
     label: String,
-    value: String?,
-    modifier: Modifier = Modifier
+    value: String? = null,
+    icon: Painter,
+    contentDescription: String? = null
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge
+        Icon(
+            painter = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
         )
-        HorizontalDivider()
-        Text(text = value ?: "なし")
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "$label : ${value ?: "ー"}",
+        )
     }
 }
 
@@ -493,16 +509,60 @@ private fun VisitRow(
     hospitalInfo: HospitalUiModel
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = hospitalInfo.name,
-            color = hospitalInfo.color.toComposeColor()
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_hospital),
+                contentDescription = "",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = hospitalInfo.name,
+                color = hospitalInfo.color.toComposeColor()
+            )
+        }
+
         visit.note?.takeIf { it.isNotBlank() }?.let {
             Text(
+                modifier = Modifier.padding(start = 32.dp),
                 text = it,
                 style = MaterialTheme.typography.bodySmall
             )
         }
+    }
+}
+
+@Composable
+private fun DetailRow(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    icon: Painter,
+    contentDescription: String? = null
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = icon,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+        Text(text = value)
     }
 }
 
@@ -607,6 +667,72 @@ private fun CalendarContentsPreview() {
     }
 }
 
+private fun sampleRecord(date: LocalDate, milestone: String? = null): DailyRecord {
+    return DailyRecord(
+        date = date,
+        milestoneText = milestone,
+        sleepMinutes = 420,
+        medications = listOf(1, 2),
+        visits = listOf(
+            DailyRecordVisit(hospitalId = 10, note = "定期検診"),
+            DailyRecordVisit(hospitalId = 12, note = null)
+        ),
+        note = "体調良好。散歩に行った。",
+        link = RecordLink(url = "https://example.com", description = "共有メモ"),
+        createdAt = Instant.parse("2025-01-01T09:00:00Z"),
+        updatedAt = Instant.parse("2025-01-01T09:00:00Z")
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CalendarLongValuePreview() {
+    val today = LocalDate.of(2025, 1, 15)
+    HospimTheme {
+        val today = LocalDate.of(2025, 1, 15)
+        val records = mapOf(
+            LocalDate.of(2025, 1, 14) to sampleRecord2(date = LocalDate.of(2025, 1, 14), milestone = "デイサービス参加"),
+            today to sampleRecord2(date = today)
+        )
+        CalendarContents(
+            uiState = CalendarUiState(
+                calendarStartMonth = YearMonth.of(2025, 1),
+                calendarEndMonth = YearMonth.of(2026, 1),
+                currentMonth = YearMonth.of(2025, 1),
+                selectedDate = today,
+                recordsByDate = records,
+                status = CalendarContentStatus.Success,
+                medicineNames = mapOf(
+                    1 to "睡眠薬A",
+                    2 to "整腸剤B",
+                    3 to "整腸剤C",
+                    4 to "整腸剤D",
+                    5 to "整腸剤E"
+                ),
+                hospitalInfos = mapOf()
+            ),
+            onDayClick = {},
+            onRetry = {},
+            onMonthChanged = {},
+            onEditRecord = {}
+        )
+    }
+}
+
+private fun sampleRecord2(date: LocalDate, milestone: String? = null): DailyRecord {
+    return DailyRecord(
+        date = date,
+        milestoneText = milestone,
+        sleepMinutes = 325,
+        medications = listOf(1, 2, 3, 4, 5),
+        visits = listOf(),
+        note = "体調良好。散歩に行った。",
+        link = RecordLink(url = "https://example.com", description = "共有メモ"),
+        createdAt = Instant.parse("2025-01-01T09:00:00Z"),
+        updatedAt = Instant.parse("2025-01-01T09:00:00Z")
+    )
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun CalendarNotSelectPreview() {
@@ -631,19 +757,3 @@ private fun CalendarNotSelectPreview() {
     }
 }
 
-private fun sampleRecord(date: LocalDate, milestone: String? = null): DailyRecord {
-    return DailyRecord(
-        date = date,
-        milestoneText = milestone,
-        sleepMinutes = 420,
-        medications = listOf(1, 2),
-        visits = listOf(
-            DailyRecordVisit(hospitalId = 10, note = "定期検診"),
-            DailyRecordVisit(hospitalId = 12, note = null)
-        ),
-        note = "体調良好。散歩に行った。",
-        link = RecordLink(url = "https://example.com", description = "共有メモ"),
-        createdAt = Instant.parse("2025-01-01T09:00:00Z"),
-        updatedAt = Instant.parse("2025-01-01T09:00:00Z")
-    )
-}

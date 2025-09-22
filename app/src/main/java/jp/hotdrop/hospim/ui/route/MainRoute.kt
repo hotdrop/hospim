@@ -28,6 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import jp.hotdrop.hospim.ui.calendar.CalendarScreen
 import jp.hotdrop.hospim.ui.graph.GraphScreen
+import jp.hotdrop.hospim.ui.hospital.HospitalScreen
 import jp.hotdrop.hospim.ui.medicine.MedicineScreen
 import jp.hotdrop.hospim.ui.milestone.MilestoneScreen
 import jp.hotdrop.hospim.ui.setting.SettingScreen
@@ -104,14 +105,22 @@ private fun MainNavHost(
         composable(MilestoneDestination.route) { MilestoneScreen() }
         composable(SettingDestination.route) { backStackEntry ->
             val viewModel: SettingViewModel = hiltViewModel(backStackEntry)
-            val shouldRefresh by backStackEntry.savedStateHandle
+            val medicineUpdated by backStackEntry.savedStateHandle
                 .getStateFlow(MEDICINE_UPDATED_RESULT_KEY, false)
                 .collectAsStateWithLifecycle()
+            val hospitalUpdated by backStackEntry.savedStateHandle
+                .getStateFlow(HOSPITAL_UPDATED_RESULT_KEY, false)
+                .collectAsStateWithLifecycle()
 
-            LaunchedEffect(shouldRefresh) {
-                if (shouldRefresh) {
+            LaunchedEffect(medicineUpdated, hospitalUpdated) {
+                if (medicineUpdated || hospitalUpdated) {
                     viewModel.refreshMasterCounts()
-                    backStackEntry.savedStateHandle[MEDICINE_UPDATED_RESULT_KEY] = false
+                    if (medicineUpdated) {
+                        backStackEntry.savedStateHandle[MEDICINE_UPDATED_RESULT_KEY] = false
+                    }
+                    if (hospitalUpdated) {
+                        backStackEntry.savedStateHandle[HOSPITAL_UPDATED_RESULT_KEY] = false
+                    }
                 }
             }
 
@@ -119,7 +128,9 @@ private fun MainNavHost(
                 onNavigateToMedicine = {
                     navController.navigate(MedicineRoute)
                 },
-                onNavigateToHospital = { /* 未実装 */ },
+                onNavigateToHospital = {
+                    navController.navigate(HospitalRoute)
+                },
                 viewModel = viewModel
             )
         }
@@ -136,8 +147,23 @@ private fun MainNavHost(
                 }
             )
         }
+        composable(HospitalRoute) {
+            HospitalScreen(
+                onNavigateUp = { hasChanges ->
+                    if (hasChanges) {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            HOSPITAL_UPDATED_RESULT_KEY,
+                            true
+                        )
+                    }
+                    navController.popBackStack()
+                }
+            )
+        }
     }
 }
 
 private const val MedicineRoute = "setting/medicine"
+private const val HospitalRoute = "setting/hospital"
 private const val MEDICINE_UPDATED_RESULT_KEY = "medicineUpdated"
+private const val HOSPITAL_UPDATED_RESULT_KEY = "hospitalUpdated"

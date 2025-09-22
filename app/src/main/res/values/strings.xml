@@ -21,4 +21,22 @@
     <string name="medicine_screen_name_label">お薬名</string>
     <string name="medicine_screen_note_label">メモ</string>
     <string name="medicine_screen_active_label">アクティブにする</string>
+    <string name="hospital_screen_title">病院情報</string>
+    <string name="hospital_screen_navigate_up">設定画面に戻る</string>
+    <string name="hospital_screen_add">病院を追加</string>
+    <string name="hospital_screen_retry">再読み込み</string>
+    <string name="hospital_screen_empty_title">登録されている病院はありません</string>
+    <string name="hospital_screen_empty_supporting">「＋」ボタンから病院を登録してください</string>
+    <string name="hospital_screen_add_title">病院を登録</string>
+    <string name="hospital_screen_edit_title">病院を編集</string>
+    <string name="hospital_screen_save">保存</string>
+    <string name="hospital_screen_cancel">キャンセル</string>
+    <string name="hospital_screen_name_label">病院名</string>
+    <string name="hospital_screen_note_label">メモ</string>
+    <string name="hospital_screen_color_label">表示色</string>
+    <string name="hospital_color_blue">ブルー</string>
+    <string name="hospital_color_green">グリーン</string>
+    <string name="hospital_color_red">レッド</string>
+    <string name="hospital_color_yellow">イエロー</string>
+    <string name="hospital_color_purple">パープル</string>
 </resources>

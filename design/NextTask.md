@@ -13,8 +13,7 @@ Jetpack Composeを使って以下のクラスを完成させてください。
   - 新規病院登録
     - 病院名: TextFieldで1行入力できれば良い。Enterキーは不要。必須項目
     - 病院メモ: TextFieldのMultiLineで表示。Enterキーで改行可能。任意項目
-    - 色選択: 5色の中からどれか一つを選択する。
-      - 色はBlue,Green,Red,Yellow,Purpleとし、必ず`ui.theme.Color.kt`に定義すること。
+    - 色選択: 必要な色情報は`jp.hotdrop.hospim.model.Hospital.kt`に定義されているのでこの5色を選択するUIとしてください。
   - 登録されている病院の編集
     - 「新規の病院登録」と同じUIで最初から値が入っている状態になれば良いです。
   - 病院の新規登録も編集も、病院名が重複するものは登録できないので注意。

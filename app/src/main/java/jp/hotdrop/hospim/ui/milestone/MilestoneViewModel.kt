@@ -177,7 +177,7 @@ class MilestoneViewModel @Inject constructor(
 
         val comparator = when (sortOrder) {
             MilestoneSortOrder.Descending -> compareByDescending<MilestoneEntry> { it.date }
-            MilestoneSortOrder.Ascending -> compareBy<MilestoneEntry> { it.date }
+            MilestoneSortOrder.Ascending -> compareBy { it.date }
         }.thenBy { entry ->
             when (entry.type) {
                 MilestoneEntryType.Visit -> 0

@@ -62,6 +62,8 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.hilt.android)
     implementation(libs.compose)
+    implementation(libs.vico.compose)
+    implementation(libs.compose.m3)
     ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.runtime)

@@ -2,7 +2,6 @@ package jp.hotdrop.hospim.repository.local
 
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.repository.local.dao.MedicineDao
-import jp.hotdrop.hospim.repository.local.entities.HospitalEntity
 import jp.hotdrop.hospim.repository.local.entities.MedicineEntity
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

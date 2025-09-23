@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -53,7 +53,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -177,68 +181,6 @@ private fun DailyRecordScreenContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DailyRecordForm(
-    uiState: DailyRecordUiState,
-    onSleepHourChange: (String) -> Unit,
-    onSleepMinuteChange: (String) -> Unit,
-    onNoteChange: (String) -> Unit,
-    onMedicationClick: (Int) -> Unit,
-    onToggleInactiveMedicines: () -> Unit,
-    onChangeHospitalMemo: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        item {
-            SectionTitle(
-                text = stringResource(id = R.string.daily_record_sleep_title),
-                icon = painterResource(id = R.drawable.ic_sleep)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            SleepDurationSection(
-                hourInput = uiState.sleepHourInput,
-                minuteInput = uiState.sleepMinuteInput,
-                onHourChange = onSleepHourChange,
-                onMinuteChange = onSleepMinuteChange
-            )
-        }
-
-        item {
-            SectionTitle(
-                text = stringResource(id = R.string.daily_record_medication_title),
-                icon = painterResource(id = R.drawable.ic_medicine)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            MedicationSection(
-                medicines = uiState.medicines,
-                selectedMedicationIds = uiState.selectedMedicationIds,
-                showInactive = uiState.showInactiveMedicines,
-                onMedicationClick = onMedicationClick,
-                onToggleInactiveMedicines = onToggleInactiveMedicines
-            )
-        }
-
-        item {
-            NoteSection(
-                note = uiState.note,
-                onChangeNote = onNoteChange
-            )
-        }
-
-        item {
-            HospitalMemoSection(
-                hospitalMemo = uiState.hospitalMemo,
-                onChangeHospitalMemo = onChangeHospitalMemo
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DailyRecordTopAppBar(
@@ -320,27 +262,55 @@ private fun DailyRecordErrorContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SectionTitle(
-    text: String,
-    icon: Painter,
-    contentDescription: String? = null
+private fun DailyRecordForm(
+    uiState: DailyRecordUiState,
+    onSleepHourChange: (String) -> Unit,
+    onSleepMinuteChange: (String) -> Unit,
+    onNoteChange: (String) -> Unit,
+    onMedicationClick: (Int) -> Unit,
+    onToggleInactiveMedicines: () -> Unit,
+    onChangeHospitalMemo: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        Icon(
-            painter = icon,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+        item {
+            SleepDurationSection(
+                hourInput = uiState.sleepHourInput,
+                minuteInput = uiState.sleepMinuteInput,
+                onHourChange = onSleepHourChange,
+                onMinuteChange = onSleepMinuteChange
+            )
+        }
+
+        item {
+            MedicationSection(
+                medicines = uiState.medicines,
+                selectedMedicationIds = uiState.selectedMedicationIds,
+                showInactive = uiState.showInactiveMedicines,
+                onMedicationClick = onMedicationClick,
+                onToggleInactiveMedicines = onToggleInactiveMedicines
+            )
+        }
+
+        item {
+            NoteSection(
+                note = uiState.note,
+                onChangeNote = onNoteChange
+            )
+        }
+
+        item {
+            HospitalMemoSection(
+                hospitalMemo = uiState.hospitalMemo,
+                onChangeHospitalMemo = onChangeHospitalMemo
+            )
+        }
     }
 }
 
@@ -351,46 +321,45 @@ private fun SleepDurationSection(
     onHourChange: (String) -> Unit,
     onMinuteChange: (String) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    Column(
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        SectionTitle(
+            text = stringResource(id = R.string.daily_record_sleep_title),
+            icon = painterResource(id = R.drawable.ic_sleep)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = hourInput,
-                    onValueChange = onHourChange,
-                    modifier = Modifier.width(96.dp),
-                    label = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_label)) },
-                    placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_placeholder)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next
-                    )
+            OutlinedTextField(
+                value = hourInput,
+                onValueChange = onHourChange,
+                modifier = Modifier.width(72.dp),
+                label = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_label)) },
+                placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_placeholder)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Next
                 )
-                OutlinedTextField(
-                    value = minuteInput,
-                    onValueChange = onMinuteChange,
-                    modifier = Modifier.width(96.dp),
-                    label = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_label)) },
-                    placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_placeholder)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done
-                    )
+            )
+            OutlinedTextField(
+                value = minuteInput,
+                onValueChange = onMinuteChange,
+                modifier = Modifier.width(72.dp),
+                label = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_label)) },
+                placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_placeholder)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
                 )
-            }
+            )
         }
     }
 }
@@ -407,48 +376,57 @@ private fun MedicationSection(
     val activeMedicines = remember(medicines) { medicines.filter { it.isActive } }
     val inactiveMedicines = remember(medicines) { medicines.filterNot { it.isActive } }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (activeMedicines.isEmpty() && inactiveMedicines.isEmpty()) {
-            Text(
-                text = stringResource(id = R.string.daily_record_medication_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                activeMedicines.forEach { medicine ->
-                    MedicationChip(
-                        medicine = medicine,
-                        selected = selectedMedicationIds.contains(medicine.id),
-                        onClick = { onMedicationClick(medicine.id) }
-                    )
+    Column {
+        SectionTitle(
+            text = stringResource(id = R.string.daily_record_medication_title),
+            icon = painterResource(id = R.drawable.ic_medicine)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (activeMedicines.isEmpty() && inactiveMedicines.isEmpty()) {
+                Text(
+                    text = stringResource(id = R.string.daily_record_medication_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    activeMedicines.forEach { medicine ->
+                        MedicationChip(
+                            medicine = medicine,
+                            selected = selectedMedicationIds.contains(medicine.id),
+                            onClick = { onMedicationClick(medicine.id) }
+                        )
+                    }
                 }
-            }
 
-            if (inactiveMedicines.isNotEmpty()) {
-                TextButton(onClick = onToggleInactiveMedicines) {
-                    val icon = if (showInactive) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore
-                    Icon(imageVector = icon, contentDescription = null)
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text(text = stringResource(id = R.string.daily_record_medication_toggle_inactive))
-                }
+                if (inactiveMedicines.isNotEmpty()) {
+                    TextButton(onClick = onToggleInactiveMedicines) {
+                        val icon = if (showInactive) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore
+                        Icon(imageVector = icon, contentDescription = null)
+                        Spacer(modifier = Modifier.size(4.dp))
+                        Text(text = stringResource(id = R.string.daily_record_medication_toggle_inactive))
+                    }
 
-                AnimatedVisibility(visible = showInactive, enter = fadeIn(), exit = fadeOut()) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        inactiveMedicines.forEach { medicine ->
-                            MedicationChip(
-                                medicine = medicine,
-                                selected = selectedMedicationIds.contains(medicine.id),
-                                onClick = { onMedicationClick(medicine.id) }
-                            )
+                    AnimatedVisibility(visible = showInactive, enter = fadeIn(), exit = fadeOut()) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            inactiveMedicines.forEach { medicine ->
+                                MedicationChip(
+                                    medicine = medicine,
+                                    selected = selectedMedicationIds.contains(medicine.id),
+                                    onClick = { onMedicationClick(medicine.id) }
+                                )
+                            }
                         }
                     }
                 }
@@ -513,6 +491,30 @@ private fun HospitalMemoSection(
             label = { Text(text = stringResource(id = R.string.daily_record_hospital_label)) },
             minLines = 1,
             maxLines = 2
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(
+    text: String,
+    icon: Painter,
+    contentDescription: String? = null
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }

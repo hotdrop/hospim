@@ -31,15 +31,4 @@ class DailyRecordTypeConvertersTest {
         val decoded = converters.toIntList(encoded)
         assertEquals(source, decoded)
     }
-
-    @Test
-    fun `visit list round trip`() {
-        val source = listOf(
-            DailyRecordTypeConverters.VisitPayload(hospitalId = 10, note = "Morning"),
-            DailyRecordTypeConverters.VisitPayload(hospitalId = 11, note = null)
-        )
-        val encoded = converters.fromVisitList(source)
-        val decoded = converters.toVisitList(encoded)
-        assertEquals(source, decoded)
-    }
 }

@@ -283,7 +283,7 @@ private fun MilestoneListItem(
     val semanticsLabel = remember(entry, dateLabel, visitedLabel, noteLabel) {
         buildString {
             append(dateLabel)
-            if (entry.isGoToHospital) {
+            if (entry.haveHospital()) {
                 append(' ')
                 append(visitedLabel)
             }
@@ -313,14 +313,14 @@ private fun MilestoneListItem(
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.fillMaxWidth()) {
-            if (entry.isGoToHospital) {
+            if (entry.haveHospital()) {
                 Text(
                     text = visitedLabel,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (!noteLabel.isNullOrEmpty()) {
-                if (entry.isGoToHospital) {
+                if (entry.haveHospital()) {
                     Spacer(modifier = Modifier.height(4.dp))
                 }
                 Text(
@@ -345,19 +345,19 @@ private fun MilestoneScreenPreview() {
                 MilestoneDayEntry(
                     id = "day-2025-09-12",
                     date = LocalDate.of(2025, 9, 12),
-                    isGoToHospital = true,
+                    hospitalMemo = "サンプル病院",
                     note = "ここにnoteの内容を表示する。改行や折り返しで全文表示すること"
                 ),
                 MilestoneDayEntry(
                     id = "day-2025-09-10",
                     date = LocalDate.of(2025, 9, 10),
-                    isGoToHospital = false,
+                    hospitalMemo = null,
                     note = "この日は出来事があった"
                 ),
                 MilestoneDayEntry(
                     id = "day-2025-09-07",
                     date = LocalDate.of(2025, 9, 7),
-                    isGoToHospital = true,
+                    hospitalMemo = "サンプル病院",
                     note = null
                 )
             )

@@ -7,7 +7,7 @@ data class DailyRecord(
     val date: LocalDate,
     val sleepMinutes: Int?,
     val medications: List<Int>,
-    val isGotoHospital: Boolean,
+    val hospitalMemo: String?,
     val note: String?,
     val createdAt: Instant,
     val updatedAt: Instant

@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kizitonwose.calendar.compose.HorizontalCalendar
@@ -79,7 +80,6 @@ fun CalendarScreen(
     onEditRecord: (LocalDate) -> Unit = {},
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
-    // ViewModelはこの中でだけ使用すること！
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Box(
@@ -420,31 +420,27 @@ private fun DailyRecordContent(
     medicineNames: Map<Int, String>
 ) {
     if (record == null) {
-        Text(text = "この日の記録はまだありません。")
+        Text(text = stringResource(R.string.calendar_not_register_record))
         return
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        DetailOneLineRow(
-            label = "睡眠",
+        DetailRow(
             value = formatSleep(record.sleepMinutes),
             icon = painterResource(R.drawable.ic_sleep)
         )
-        DetailOneLineRow(
-            label = "服薬",
+        DetailRow(
             value = formatMedicationNames(record.medications, medicineNames),
             icon = painterResource(R.drawable.ic_medicine)
         )
-        if (record.isGotoHospital) {
+        record.hospitalMemo?.let {
             DetailRow(
-                label = "病院",
-                value = "病院へ行った",
+                value = it,
                 icon = painterResource(R.drawable.ic_hospital)
             )
         }
         record.note?.let {
             DetailRow(
-                label = "メモ",
                 value = it,
                 icon = painterResource(R.drawable.ic_note)
             )
@@ -453,8 +449,7 @@ private fun DailyRecordContent(
 }
 
 @Composable
-private fun DetailOneLineRow(
-    label: String,
+private fun DetailRow(
     value: String? = null,
     icon: Painter,
     contentDescription: String? = null
@@ -470,39 +465,8 @@ private fun DetailOneLineRow(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "$label : ${value ?: "ー"}",
+            text = value ?: "ー",
         )
-    }
-}
-
-@Composable
-private fun DetailRow(
-    modifier: Modifier = Modifier,
-    label: String,
-    value: String,
-    icon: Painter,
-    contentDescription: String? = null
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = icon,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
-        Text(text = value)
     }
 }
 
@@ -514,7 +478,7 @@ private fun formatMedicationNames(
         return "服薬なし"
     }
     return medicationIds.joinToString(separator = ", ") { id ->
-        medicineNames[id] ?: "ID:$id"
+        medicineNames[id] ?: "ー"
     }
 }
 
@@ -571,8 +535,8 @@ private fun CalendarContentsPreview() {
     HospimTheme {
         val today = LocalDate.of(2025, 1, 15)
         val records = mapOf(
-            LocalDate.of(2025, 1, 14) to sampleRecord(date = LocalDate.of(2025, 1, 14), isGoToHospital = true),
-            today to sampleRecord(date = today, isGoToHospital = false)
+            LocalDate.of(2025, 1, 14) to sampleRecord(date = LocalDate.of(2025, 1, 14)),
+            today to sampleRecord(date = today)
         )
         CalendarContents(
             uiState = CalendarUiState(
@@ -592,12 +556,12 @@ private fun CalendarContentsPreview() {
     }
 }
 
-private fun sampleRecord(date: LocalDate, isGoToHospital: Boolean): DailyRecord =
+private fun sampleRecord(date: LocalDate): DailyRecord =
     DailyRecord(
         date = date,
         sleepMinutes = 420,
         medications = listOf(1, 2),
-        isGotoHospital = isGoToHospital,
+        hospitalMemo = null,
         note = "体調良好。散歩に行った。",
         createdAt = Instant.parse("2025-01-01T09:00:00Z"),
         updatedAt = Instant.parse("2025-01-01T09:00:00Z")
@@ -641,8 +605,8 @@ private fun sampleRecord2(date: LocalDate): DailyRecord {
         date = date,
         sleepMinutes = 325,
         medications = listOf(1, 2, 3, 4, 5),
-        isGotoHospital = true,
-        note = "体調良好。散歩に行った。",
+        hospitalMemo = "サンプル病院",
+        note = "体調良好。散歩に行って色々みて回った。商店街にも言って昔の馴染みと話した。",
         createdAt = Instant.parse("2025-01-01T09:00:00Z"),
         updatedAt = Instant.parse("2025-01-01T09:00:00Z")
     )

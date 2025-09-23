@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -51,7 +49,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -104,7 +101,7 @@ fun DailyRecordScreen(
         onNoteChange = viewModel::onNoteChange,
         onMedicationClick = viewModel::onMedicationClick,
         onToggleInactiveMedicines = viewModel::onToggleInactiveMedicines,
-        onGoToHospitalChange = viewModel::onGoToHospitalChange,
+        onChangeHospitalMemo = viewModel::onChangeHospitalMemo,
         onSaveClick = viewModel::onSaveClick
     )
 }
@@ -121,7 +118,7 @@ private fun DailyRecordScreenContent(
     onNoteChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
-    onGoToHospitalChange: (Boolean) -> Unit,
+    onChangeHospitalMemo: (String) -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
@@ -171,7 +168,7 @@ private fun DailyRecordScreenContent(
                         onNoteChange = onNoteChange,
                         onMedicationClick = onMedicationClick,
                         onToggleInactiveMedicines = onToggleInactiveMedicines,
-                        onGoToHospitalChange = onGoToHospitalChange,
+                        onChangeHospitalMemo = onChangeHospitalMemo,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -189,12 +186,12 @@ private fun DailyRecordForm(
     onNoteChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
-    onGoToHospitalChange: (Boolean) -> Unit,
+    onChangeHospitalMemo: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
@@ -227,30 +224,17 @@ private fun DailyRecordForm(
         }
 
         item {
-            HospitalVisitSection(
-                isGoToHospital = uiState.isGoToHospital,
-                onChangeCheckGoToHospital = onGoToHospitalChange
+            NoteSection(
+                note = uiState.note,
+                onChangeNote = onNoteChange
             )
         }
 
         item {
-            SectionTitle(
-                text = stringResource(id = R.string.daily_record_note_title),
-                icon = painterResource(R.drawable.ic_note)
+            HospitalMemoSection(
+                hospitalMemo = uiState.hospitalMemo,
+                onChangeHospitalMemo = onChangeHospitalMemo
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = uiState.note,
-                onValueChange = onNoteChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = stringResource(id = R.string.daily_record_note_label)) },
-                minLines = 5,
-                maxLines = 5
-            )
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(80.dp))
         }
     }
 }
@@ -491,19 +475,28 @@ private fun MedicationChip(
 }
 
 @Composable
-private fun HospitalVisitSection(
-    isGoToHospital: Boolean,
-    onChangeCheckGoToHospital: (Boolean) -> Unit,
+private fun NoteSection(
+    note: String?,
+    onChangeNote: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = note ?: "",
+        onValueChange = onChangeNote,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(text = stringResource(id = R.string.daily_record_note_label)) },
+        minLines = 5,
+        maxLines = 5
+    )
+}
+
+@Composable
+private fun HospitalMemoSection(
+    hospitalMemo: String?,
+    onChangeHospitalMemo: (String) -> Unit,
 ) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(
-                value = isGoToHospital,
-                role = Role.Checkbox,
-                onValueChange = onChangeCheckGoToHospital
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -512,18 +505,15 @@ private fun HospitalVisitSection(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Checkbox(
-            checked = isGoToHospital,
-            onCheckedChange = null
+        Spacer(modifier = Modifier.width(12.dp))
+        OutlinedTextField(
+            value = hospitalMemo ?: "",
+            onValueChange = onChangeHospitalMemo,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(id = R.string.daily_record_hospital_label)) },
+            minLines = 1,
+            maxLines = 2
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = stringResource(id = R.string.daily_record_hospital_label),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -548,7 +538,7 @@ private fun DailyRecordScreenPreview() {
         ),
         selectedMedicationIds = setOf(1, 3),
         showInactiveMedicines = true,
-        isGoToHospital = true
+        hospitalMemo = "サンプル病院"
     )
 
     HospimTheme {
@@ -562,7 +552,7 @@ private fun DailyRecordScreenPreview() {
             onNoteChange = {},
             onMedicationClick = {},
             onToggleInactiveMedicines = {},
-            onGoToHospitalChange = {},
+            onChangeHospitalMemo = {},
             onSaveClick = {}
         )
     }

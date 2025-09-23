@@ -90,9 +90,9 @@ class DailyRecordViewModel @Inject constructor(
         }
     }
 
-    fun onGoToHospitalChange(value: Boolean) {
+    fun onChangeHospitalMemo(value: String) {
         _uiState.update { state ->
-            state.copy(isGoToHospital = value)
+            state.copy(hospitalMemo = value)
         }
     }
 
@@ -134,7 +134,7 @@ class DailyRecordViewModel @Inject constructor(
             date = currentState.date,
             sleepMinutes = sleepMinutes,
             medications = selectedMedicines,
-            isGotoHospital = currentState.isGoToHospital,
+            hospitalMemo = currentState.hospitalMemo,
             note = note,
             createdAt = baseRecord?.createdAt ?: now,
             updatedAt = now
@@ -210,7 +210,7 @@ class DailyRecordViewModel @Inject constructor(
                 sleepMinuteInput = minutesToMinuteText(sleepMinutes),
                 note = record?.note.orEmpty(),
                 selectedMedicationIds = selectedMedicines,
-                isGoToHospital = record?.isGotoHospital ?: false
+                hospitalMemo = record?.hospitalMemo
             )
         }
     }
@@ -288,7 +288,7 @@ data class DailyRecordUiState(
     val medicines: List<MedicineChipUiState> = emptyList(),
     val selectedMedicationIds: Set<Int> = emptySet(),
     val showInactiveMedicines: Boolean = false,
-    val isGoToHospital: Boolean = false
+    val hospitalMemo: String? = null
 )
 
 @Immutable

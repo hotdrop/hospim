@@ -109,13 +109,13 @@ class MilestoneViewModel @Inject constructor(
 
         val entries = records.mapNotNull { record ->
             val noteText = record.note?.trim()?.takeIf { it.isNotEmpty() }
-            if (!record.isGotoHospital && noteText == null) {
+            if (record.hospitalMemo == null && noteText == null) {
                 return@mapNotNull null
             }
             MilestoneDayEntry(
                 id = "day-${record.date}",
                 date = record.date,
-                isGoToHospital = record.isGotoHospital,
+                hospitalMemo = record.hospitalMemo,
                 note = noteText
             )
         }
@@ -177,6 +177,10 @@ data class MilestoneYearGroup(
 data class MilestoneDayEntry(
     val id: String,
     val date: LocalDate,
-    val isGoToHospital: Boolean,
+    val hospitalMemo: String?,
     val note: String?
-)
+) {
+    fun haveHospital(): Boolean {
+        return !hospitalMemo.isNullOrEmpty()
+    }
+}

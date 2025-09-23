@@ -33,7 +33,7 @@ class DailyRecordRemoteDataSource @Inject constructor(
             date = date,
             sleepMinutes = sleepMinutes,
             medications = medications,
-            isGoToHospital = isGotoHospital,
+            hospitalMemo = hospitalMemo,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt
@@ -44,7 +44,7 @@ class DailyRecordRemoteDataSource @Inject constructor(
             date = date,
             sleepMinutes = sleepMinutes,
             medications = medications,
-            isGotoHospital = isGoToHospital,
+            hospitalMemo = hospitalMemo,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt

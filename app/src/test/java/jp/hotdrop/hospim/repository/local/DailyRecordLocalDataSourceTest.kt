@@ -17,7 +17,7 @@ class DailyRecordLocalDataSourceTest {
         date = LocalDate.of(2025, 1, 15),
         sleepMinutes = 420,
         medications = listOf(1, 2, 3),
-        isGoToHospital = true,
+        hospitalMemo = "サンプル病院",
         note = "note",
         createdAt = Instant.parse("2025-01-14T10:00:00Z"),
         updatedAt = Instant.parse("2025-01-14T11:00:00Z")
@@ -43,7 +43,7 @@ class DailyRecordLocalDataSourceTest {
             date = sampleEntity.date,
             sleepMinutes = sampleEntity.sleepMinutes,
             medications = sampleEntity.medications,
-            isGotoHospital = true,
+            hospitalMemo = sampleEntity.hospitalMemo,
             note = sampleEntity.note,
             createdAt = sampleEntity.createdAt,
             updatedAt = sampleEntity.updatedAt
@@ -77,7 +77,7 @@ class DailyRecordLocalDataSourceTest {
         date = date,
         sleepMinutes = sleepMinutes,
         medications = medications,
-        isGotoHospital = isGoToHospital,
+        hospitalMemo = hospitalMemo,
         note = note,
         createdAt = createdAt,
         updatedAt = updatedAt

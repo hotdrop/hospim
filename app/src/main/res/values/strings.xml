@@ -8,6 +8,29 @@
     <string name="navigation_milestone_content_description">出来事画面へ移動</string>
     <string name="navigation_setting">設定</string>
     <string name="navigation_setting_content_description">設定画面へ移動</string>
+
+    <!-- カレンダー画面 -->
+    <string name="calendar_not_register_record">この日の記録はまだありません。</string>
+
+    <!-- 日々の記録画面 -->
+    <string name="daily_record_sleep_title">睡眠時間</string>
+    <string name="daily_record_sleep_hour_label">時間</string>
+    <string name="daily_record_sleep_hour_placeholder">例: 6</string>
+    <string name="daily_record_sleep_minute_label">分</string>
+    <string name="daily_record_sleep_minute_placeholder">例: 30</string>
+    <string name="daily_record_medication_title">服薬</string>
+    <string name="daily_record_medication_empty">登録されているお薬がありません</string>
+    <string name="daily_record_medication_toggle_inactive">使用頻度の低いお薬を表示</string>
+    <string name="daily_record_hospital_label">病院名を入力してください</string>
+    <string name="daily_record_note_title">note</string>
+    <string name="daily_record_note_label">症状・出来事メモ</string>
+    <string name="daily_record_save_button">保存する</string>
+    <string name="daily_record_retry">再試行</string>
+    <string name="daily_record_dialog_save">保存</string>
+    <string name="daily_record_dialog_cancel">キャンセル</string>
+    <string name="daily_record_navigate_up">前の画面に戻る</string>
+
+    <!-- お薬登録・編集画面 -->
     <string name="medicine_screen_title">お薬情報</string>
     <string name="medicine_screen_navigate_up">設定画面に戻る</string>
     <string name="medicine_screen_add">お薬を追加</string>
@@ -21,22 +44,8 @@
     <string name="medicine_screen_name_label">お薬名</string>
     <string name="medicine_screen_note_label">メモ</string>
     <string name="medicine_screen_active_label">アクティブにする</string>
-    <string name="daily_record_sleep_title">睡眠時間</string>
-    <string name="daily_record_sleep_hour_label">時間</string>
-    <string name="daily_record_sleep_hour_placeholder">例: 6</string>
-    <string name="daily_record_sleep_minute_label">分</string>
-    <string name="daily_record_sleep_minute_placeholder">例: 30</string>
-    <string name="daily_record_medication_title">服薬</string>
-    <string name="daily_record_medication_empty">登録されているお薬がありません</string>
-    <string name="daily_record_medication_toggle_inactive">使用頻度の低いお薬を表示</string>
-    <string name="daily_record_hospital_label">病院へ</string>
-    <string name="daily_record_note_title">note</string>
-    <string name="daily_record_note_label">症状・出来事メモ</string>
-    <string name="daily_record_save_button">保存する</string>
-    <string name="daily_record_retry">再試行</string>
-    <string name="daily_record_dialog_save">保存</string>
-    <string name="daily_record_dialog_cancel">キャンセル</string>
-    <string name="daily_record_navigate_up">前の画面に戻る</string>
+
+    <!-- 出来事画面 -->
     <string name="milestone_sort_latest">新しい順</string>
     <string name="milestone_sort_oldest">古い順</string>
     <string name="milestone_empty_title">表示できる出来事がありません</string>
@@ -45,6 +54,8 @@
     <string name="milestone_retry">再読み込み</string>
     <string name="milestone_year_title">%1$d年</string>
     <string name="milestone_visited_label">病院へ行った</string>
+
+    <!-- グラフ画面 -->
     <string name="graph_range_one_month">1ヶ月</string>
     <string name="graph_range_three_months">3ヶ月</string>
     <string name="graph_range_six_months">6ヶ月</string>

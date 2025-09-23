@@ -24,6 +24,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,6 +89,7 @@ fun GraphScreen(
         GraphContent(
             uiState = uiState,
             onRangeSelected = viewModel::onRangeSelected,
+            onChartTabSelected = viewModel::onChartTabSelected,
             onRetry = viewModel::retry
         )
     }
@@ -95,11 +99,13 @@ fun GraphScreen(
 private fun GraphContent(
     uiState: GraphUiState,
     onRangeSelected: (GraphRange) -> Unit,
+    onChartTabSelected: (GraphDisplayTab) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
     val chartData = uiState.chartData
+    val distributionData = uiState.distributionData
 
     Column(
         modifier = modifier
@@ -131,9 +137,12 @@ private fun GraphContent(
                 onRetry = onRetry,
                 modifier = Modifier.fillMaxWidth()
             )
-            uiState.isEmpty || chartData == null -> GraphEmpty(modifier = Modifier.fillMaxWidth())
+            uiState.isEmpty -> GraphEmpty(modifier = Modifier.fillMaxWidth())
             else -> GraphChartSection(
                 chartData = chartData,
+                distributionData = distributionData,
+                selectedTab = uiState.selectedTab,
+                onTabSelected = onChartTabSelected,
                 range = uiState.selectedRange,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -169,6 +178,73 @@ private fun GraphRangeSelector(
 
 @Composable
 private fun GraphChartSection(
+    chartData: GraphChartUiState?,
+    distributionData: SleepDistributionUiState?,
+    selectedTab: GraphDisplayTab,
+    onTabSelected: (GraphDisplayTab) -> Unit,
+    range: GraphRange,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        GraphTabSelector(
+            selectedTab = selectedTab,
+            onTabSelected = onTabSelected,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        when (selectedTab) {
+            GraphDisplayTab.DailyTrend -> {
+                if (chartData != null) {
+                    DailySleepSection(
+                        chartData = chartData,
+                        range = range,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    GraphUnavailableMessage(
+                        text = stringResource(R.string.graph_daily_chart_unavailable),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            GraphDisplayTab.TimeSlotDistribution -> {
+                if (distributionData != null && distributionData.hasData) {
+                    SleepDistributionSection(
+                        data = distributionData,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    GraphUnavailableMessage(
+                        text = stringResource(R.string.graph_distribution_chart_unavailable),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GraphTabSelector(
+    selectedTab: GraphDisplayTab,
+    onTabSelected: (GraphDisplayTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tabs = GraphDisplayTab.entries.toTypedArray()
+    TabRow(selectedTabIndex = tabs.indexOf(selectedTab), modifier = modifier) {
+        tabs.forEach { tab ->
+            Tab(
+                selected = tab == selectedTab,
+                onClick = { onTabSelected(tab) },
+                text = { Text(text = stringResource(id = tab.labelResId)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun DailySleepSection(
     chartData: GraphChartUiState,
     range: GraphRange,
     modifier: Modifier = Modifier
@@ -207,6 +283,179 @@ private fun GraphChartSection(
             }
         }
     }
+}
+
+@Composable
+private fun SleepDistributionSection(
+    data: SleepDistributionUiState,
+    modifier: Modifier = Modifier
+) {
+    val totalHours = data.totalMinutes.toFloat() / MINUTES_PER_HOUR
+    val averageHoursPerDay = if (data.dayCount > 0) {
+        data.totalMinutes.toFloat() / data.dayCount / MINUTES_PER_HOUR
+    } else {
+        0f
+    }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            text = stringResource(
+                id = R.string.graph_distribution_total_summary,
+                data.dayCount,
+                formatHours(totalHours)
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            text = stringResource(
+                id = R.string.graph_distribution_average_summary,
+                formatHours(averageHoursPerDay)
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                SleepDistributionChart(
+                    data = data,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(DISTRIBUTION_CHART_HEIGHT)
+                )
+
+                SleepDistributionLegend()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepDistributionLegend(modifier: Modifier = Modifier) {
+    LegendItem(
+        indicator = {
+            Box(
+                modifier = Modifier
+                    .size(width = 26.dp, height = 12.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+        },
+        label = stringResource(R.string.graph_distribution_bar_label),
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun GraphUnavailableMessage(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 24.dp, horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun SleepDistributionChart(
+    data: SleepDistributionUiState,
+    modifier: Modifier = Modifier
+) {
+    val barColor = MaterialTheme.colorScheme.primary
+    val modelProducer = remember { CartesianChartModelProducer() }
+
+    val maxHours = maxOf(
+        data.maxSlotMinutes.toFloat() / MINUTES_PER_HOUR,
+        DISTRIBUTION_MIN_CHART_MAX_HOURS
+    )
+
+    val columnComponent = rememberLineComponent(
+        fill = fill(barColor),
+        thickness = DISTRIBUTION_COLUMN_WIDTH
+    )
+    val columnLayer = rememberColumnCartesianLayer(
+        columnProvider = ColumnCartesianLayer.ColumnProvider.series(columnComponent),
+        rangeProvider = CartesianLayerRangeProvider.fixed(
+            minY = 0.0,
+            maxY = maxHours.toDouble()
+        )
+    )
+
+    val verticalAxisFormatter = remember {
+        CartesianValueFormatter { _, value, _ ->
+            formatAxisHours(value)
+        }
+    }
+
+    val bottomAxisFormatter = remember(data.slots) {
+        CartesianValueFormatter { _, value, _ ->
+            val index = value.toInt().coerceIn(data.slots.indices)
+            val hour = data.slots[index].hour
+            if (hour % DISTRIBUTION_BOTTOM_AXIS_LABEL_STEP == 0) {
+                formatHourLabel(hour)
+            } else {
+                ""
+            }
+        }
+    }
+
+    val chart = rememberCartesianChart(
+        columnLayer,
+        startAxis = VerticalAxis.rememberStart(
+            valueFormatter = verticalAxisFormatter,
+            itemPlacer = VerticalAxis.ItemPlacer.step(step = { DISTRIBUTION_VERTICAL_AXIS_STEP.toDouble() })
+        ),
+        bottomAxis = HorizontalAxis.rememberBottom(
+            valueFormatter = bottomAxisFormatter,
+            itemPlacer = HorizontalAxis.ItemPlacer.aligned(
+                spacing = { DISTRIBUTION_AXIS_SPACING }
+            )
+        )
+    )
+
+    LaunchedEffect(data) {
+        withContext(Dispatchers.Default) {
+            modelProducer.runTransaction {
+                val hours = data.slots.map { it.hour }
+                val values = data.slots.map { slot -> slot.totalMinutes.toFloat() / MINUTES_PER_HOUR }
+                columnSeries {
+                    series(hours, values)
+                }
+            }
+        }
+    }
+
+    CartesianChartHost(
+        chart = chart,
+        modelProducer = modelProducer,
+        scrollState = rememberVicoScrollState(),
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -534,6 +783,10 @@ private fun formatAxisHours(value: Double): String {
     val numeric = String.format(Locale.getDefault(), HOURS_FORMAT_PATTERN, value)
     return "${numeric}h"
 }
+
+private fun formatHourLabel(hour: Int): String {
+    return String.format(Locale.getDefault(), "%02d:00", (hour % 24 + 24) % 24)
+}
 private val axisDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("M/d")
 
 @Preview(showBackground = true)
@@ -543,6 +796,7 @@ private fun GraphScreenPreview() {
         GraphContent(
             uiState = previewUiState(),
             onRangeSelected = {},
+            onChartTabSelected = {},
             onRetry = {}
         )
     }
@@ -592,11 +846,35 @@ private fun previewUiState(): GraphUiState {
         averageWindowDays = 7
     )
 
+    val distributionDayCount = 14
+    val distributionSlots = (0 until 24).map { hour ->
+        val minutes = when {
+            hour in 6..8 -> 40
+            hour in 22..23 || hour in 0..2 -> 55
+            hour == 3 -> 10
+            else -> 5
+        }
+        SleepDistributionSlotUiState(
+            hour = hour,
+            totalMinutes = minutes * distributionDayCount,
+            averageMinutesPerDay = minutes.toFloat()
+        )
+    }
+    val distribution = SleepDistributionUiState(
+        slots = distributionSlots,
+        maxSlotMinutes = distributionSlots.maxOf { it.totalMinutes },
+        totalMinutes = distributionSlots.sumOf { it.totalMinutes },
+        dayCount = distributionDayCount,
+        slotDurationMinutes = 60
+    )
+
     return GraphUiState(
         selectedRange = GraphRange.OneMonth,
+        selectedTab = GraphDisplayTab.DailyTrend,
         isLoading = false,
         errorMessage = null,
         chartData = chartData,
+        distributionData = distribution,
         isEmpty = false
     )
 }
@@ -611,3 +889,10 @@ private const val SLEEP_MARKER_LEVEL = 0.8f
 private const val OTHER_MARKER_LEVEL = 1.4f
 private val SleepMarkerColor = Color(0xFF2E7D32)
 private val OtherMarkerColor = Color(0xFFF57C00)
+private const val MINUTES_PER_HOUR = 60f
+private const val DISTRIBUTION_VERTICAL_AXIS_STEP = 0.5f
+private const val DISTRIBUTION_MIN_CHART_MAX_HOURS = 1f
+private const val DISTRIBUTION_AXIS_SPACING = 1
+private const val DISTRIBUTION_BOTTOM_AXIS_LABEL_STEP = 3
+private val DISTRIBUTION_CHART_HEIGHT: Dp = 280.dp
+private val DISTRIBUTION_COLUMN_WIDTH: Dp = 20.dp

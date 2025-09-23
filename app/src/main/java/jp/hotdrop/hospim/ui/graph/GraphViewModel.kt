@@ -8,6 +8,7 @@ import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.Medicine
+import jp.hotdrop.hospim.model.SleepSession
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
 import jp.hotdrop.hospim.usecase.MedicineUseCase
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
+import kotlin.math.min
 
 @HiltViewModel
 class GraphViewModel @Inject constructor(
@@ -42,6 +44,16 @@ class GraphViewModel @Inject constructor(
             return
         }
         subscribeRange(range)
+    }
+
+    fun onChartTabSelected(tab: GraphDisplayTab) {
+        _uiState.update { state ->
+            if (tab == state.selectedTab) {
+                state
+            } else {
+                state.copy(selectedTab = tab)
+            }
+        }
     }
 
     fun retry() {
@@ -84,15 +96,18 @@ class GraphViewModel @Inject constructor(
             .sortedBy { it.date }
         latestRecords = filtered
 
-        val chartData = buildChartData(window, filtered)
+        val chartData = buildDailyChartData(window, filtered)
+        val distributionData = buildSleepDistributionData(window, filtered)
+        val nextTab = resolveSelectedTab(_uiState.value.selectedTab, chartData, distributionData)
         _uiState.update { state ->
-            val isEmpty = chartData == null
             state.copy(
                 selectedRange = state.selectedRange,
                 isLoading = false,
                 errorMessage = null,
                 chartData = chartData,
-                isEmpty = isEmpty
+                distributionData = distributionData,
+                isEmpty = chartData == null && distributionData?.hasData != true,
+                selectedTab = nextTab
             )
         }
     }
@@ -126,17 +141,20 @@ class GraphViewModel @Inject constructor(
     }
 
     private fun refreshChart() {
-        val chartData = buildChartData(currentWindow, latestRecords)
+        val chartData = buildDailyChartData(currentWindow, latestRecords)
+        val distributionData = buildSleepDistributionData(currentWindow, latestRecords)
+        val nextTab = resolveSelectedTab(_uiState.value.selectedTab, chartData, distributionData)
         _uiState.update { state ->
-            val isEmpty = chartData == null
             state.copy(
                 chartData = chartData,
-                isEmpty = isEmpty
+                distributionData = distributionData,
+                isEmpty = chartData == null && distributionData?.hasData != true,
+                selectedTab = nextTab
             )
         }
     }
 
-    private fun buildChartData(
+    private fun buildDailyChartData(
         window: DateWindow,
         records: List<DailyRecord>
     ): GraphChartUiState? {
@@ -210,6 +228,80 @@ class GraphViewModel @Inject constructor(
         )
     }
 
+    private fun buildSleepDistributionData(
+        window: DateWindow,
+        records: List<DailyRecord>
+    ): SleepDistributionUiState? {
+        if (records.isEmpty()) {
+            return null
+        }
+
+        val slotTotals = IntArray(HOURS_PER_DAY)
+        records.forEach { record ->
+            record.sleepSessions.forEach { session ->
+                accumulateSession(slotTotals, session)
+            }
+        }
+
+        val maxSlotMinutes = slotTotals.maxOrNull() ?: 0
+        if (maxSlotMinutes <= 0) {
+            return null
+        }
+
+        val dayCount = window.dates().size.takeIf { it > 0 } ?: return null
+        val slots = slotTotals.mapIndexed { hour, minutes ->
+            SleepDistributionSlotUiState(
+                hour = hour,
+                totalMinutes = minutes,
+                averageMinutesPerDay = minutes.toFloat() / dayCount
+            )
+        }
+
+        val totalMinutes = slotTotals.sum()
+
+        return SleepDistributionUiState(
+            slots = slots,
+            maxSlotMinutes = maxSlotMinutes,
+            totalMinutes = totalMinutes,
+            dayCount = dayCount,
+            slotDurationMinutes = SLOT_MINUTES
+        )
+    }
+
+    private fun accumulateSession(target: IntArray, session: SleepSession) {
+        var remaining = session.durationMinutes
+        if (remaining <= 0) {
+            return
+        }
+
+        var cursor = session.start.totalMinutes % MINUTES_PER_DAY
+        while (remaining > 0) {
+            val slotIndex = (cursor / SLOT_MINUTES) % HOURS_PER_DAY
+            val slotEndExclusive = ((slotIndex + 1) * SLOT_MINUTES).coerceAtMost(MINUTES_PER_DAY)
+            val available = slotEndExclusive - cursor
+            val chunk = min(remaining, if (available > 0) available else SLOT_MINUTES)
+            target[slotIndex] += chunk
+            remaining -= chunk
+            cursor = (cursor + chunk) % MINUTES_PER_DAY
+        }
+    }
+
+    private fun resolveSelectedTab(
+        currentTab: GraphDisplayTab,
+        chartData: GraphChartUiState?,
+        distributionData: SleepDistributionUiState?
+    ): GraphDisplayTab {
+        val hasDaily = chartData != null
+        val hasDistribution = distributionData?.hasData == true
+
+        return when (currentTab) {
+            GraphDisplayTab.DailyTrend ->
+                if (hasDaily) currentTab else if (hasDistribution) GraphDisplayTab.TimeSlotDistribution else currentTab
+            GraphDisplayTab.TimeSlotDistribution ->
+                if (hasDistribution) currentTab else if (hasDaily) GraphDisplayTab.DailyTrend else currentTab
+        }
+    }
+
     private fun isSleepMedicine(id: Int): Boolean {
         val name = medicinesById[id]?.name ?: return false
         return name.contains(SLEEP_KEYWORD, ignoreCase = true)
@@ -230,6 +322,9 @@ class GraphViewModel @Inject constructor(
         private const val MOVING_AVERAGE_DAYS = 7
         private const val MIN_DISPLAY_MAX_HOURS = 6f
         private const val CHART_TOP_PADDING_HOURS = 1f
+        private const val HOURS_PER_DAY = 24
+        private const val SLOT_MINUTES = 60
+        private const val MINUTES_PER_DAY = HOURS_PER_DAY * SLOT_MINUTES
         private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
         private const val SLEEP_KEYWORD = "睡眠"
     }
@@ -238,9 +333,11 @@ class GraphViewModel @Inject constructor(
 @Immutable
 data class GraphUiState(
     val selectedRange: GraphRange = GraphRange.OneMonth,
+    val selectedTab: GraphDisplayTab = GraphDisplayTab.DailyTrend,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val chartData: GraphChartUiState? = null,
+    val distributionData: SleepDistributionUiState? = null,
     val isEmpty: Boolean = false
 )
 
@@ -262,6 +359,29 @@ data class MedicationMarkerUiState(
     val hasSleepMedicine: Boolean,
     val hasOtherMedicine: Boolean
 )
+
+@Immutable
+data class SleepDistributionUiState(
+    val slots: List<SleepDistributionSlotUiState>,
+    val maxSlotMinutes: Int,
+    val totalMinutes: Int,
+    val dayCount: Int,
+    val slotDurationMinutes: Int
+) {
+    val hasData: Boolean = slots.any { it.totalMinutes > 0 }
+}
+
+@Immutable
+data class SleepDistributionSlotUiState(
+    val hour: Int,
+    val totalMinutes: Int,
+    val averageMinutesPerDay: Float
+)
+
+enum class GraphDisplayTab(val labelResId: Int) {
+    DailyTrend(labelResId = R.string.graph_tab_daily_trend),
+    TimeSlotDistribution(labelResId = R.string.graph_tab_time_distribution)
+}
 
 enum class GraphRange(
     val days: Long,

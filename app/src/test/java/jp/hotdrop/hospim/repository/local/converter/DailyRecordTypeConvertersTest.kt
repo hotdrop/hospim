@@ -1,7 +1,6 @@
 package jp.hotdrop.hospim.repository.local.converter
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import java.time.Instant
 import java.time.LocalDate
 import org.junit.Test
@@ -42,23 +41,5 @@ class DailyRecordTypeConvertersTest {
         val encoded = converters.fromVisitList(source)
         val decoded = converters.toVisitList(encoded)
         assertEquals(source, decoded)
-    }
-
-    @Test
-    fun `link payload round trip`() {
-        val source = DailyRecordTypeConverters.LinkPayload(
-            url = "https://example.com",
-            description = "details"
-        )
-        val encoded = converters.fromLink(source)
-        val decoded = converters.toLink(encoded)
-        assertEquals(source, decoded)
-    }
-
-    @Test
-    fun `null link remains null`() {
-        val encoded = converters.fromLink(null)
-        val decoded = converters.toLink(encoded)
-        assertNull(decoded)
     }
 }

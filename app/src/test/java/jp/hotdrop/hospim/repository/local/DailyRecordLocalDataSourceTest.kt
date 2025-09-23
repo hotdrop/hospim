@@ -4,7 +4,6 @@ import java.time.Instant
 import java.time.LocalDate
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.DailyRecordVisit
-import jp.hotdrop.hospim.model.RecordLink
 import jp.hotdrop.hospim.repository.local.converter.DailyRecordTypeConverters
 import jp.hotdrop.hospim.repository.local.dao.DailyRecordDao
 import jp.hotdrop.hospim.repository.local.entities.DailyRecordEntity
@@ -26,10 +25,6 @@ class DailyRecordLocalDataSourceTest {
             DailyRecordTypeConverters.VisitPayload(hospitalId = 11, note = null)
         ),
         note = "note",
-        link = DailyRecordTypeConverters.LinkPayload(
-            url = "https://example.com",
-            description = "desc"
-        ),
         createdAt = Instant.parse("2025-01-14T10:00:00Z"),
         updatedAt = Instant.parse("2025-01-14T11:00:00Z")
     )
@@ -60,7 +55,6 @@ class DailyRecordLocalDataSourceTest {
                 DailyRecordVisit(hospitalId = 11, note = null)
             ),
             note = sampleEntity.note,
-            link = RecordLink(url = "https://example.com", description = "desc"),
             createdAt = sampleEntity.createdAt,
             updatedAt = sampleEntity.updatedAt
         )
@@ -96,7 +90,6 @@ class DailyRecordLocalDataSourceTest {
         medications = medications,
         visits = visits.map { DailyRecordVisit(hospitalId = it.hospitalId, note = it.note) },
         note = note,
-        link = link?.let { RecordLink(url = it.url, description = it.description) },
         createdAt = createdAt,
         updatedAt = updatedAt
     )

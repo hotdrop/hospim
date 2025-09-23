@@ -67,27 +67,6 @@ class DailyRecordTypeConverters {
         }
     }
 
-    @TypeConverter
-    fun fromLink(link: LinkPayload?): String? = link?.let {
-        JsonObject(
-            buildMap {
-                put(KEY_URL, JsonPrimitive(it.url))
-                put(KEY_DESCRIPTION, it.description?.let { description -> JsonPrimitive(description) } ?: JsonNull)
-            }
-        ).toString()
-    }
-
-    @TypeConverter
-    fun toLink(json: String?): LinkPayload? {
-        if (json.isNullOrBlank()) return null
-        val obj = jsonParser.parseToJsonElement(json).jsonObject
-        val description = obj[KEY_DESCRIPTION].asStringOrNull()
-        return LinkPayload(
-            url = obj.getValue(KEY_URL).jsonPrimitive.content,
-            description = description
-        )
-    }
-
     private fun JsonElement?.asStringOrNull(): String? = when (this) {
         null, JsonNull -> null
         else -> this.jsonPrimitive.content
@@ -98,15 +77,8 @@ class DailyRecordTypeConverters {
         val note: String?
     )
 
-    data class LinkPayload(
-        val url: String,
-        val description: String?
-    )
-
     private companion object {
         const val KEY_HOSPITAL_ID = "hospitalId"
         const val KEY_NOTE = "note"
-        const val KEY_URL = "url"
-        const val KEY_DESCRIPTION = "description"
     }
 }

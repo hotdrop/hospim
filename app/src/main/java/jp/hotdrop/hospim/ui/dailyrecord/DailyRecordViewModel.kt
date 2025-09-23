@@ -13,7 +13,6 @@ import jp.hotdrop.hospim.model.DailyRecordVisit
 import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.model.Hospital
 import jp.hotdrop.hospim.model.Medicine
-import jp.hotdrop.hospim.model.RecordLink
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
 import jp.hotdrop.hospim.usecase.HospitalUseCase
@@ -102,18 +101,6 @@ class DailyRecordViewModel @Inject constructor(
     fun onNoteChange(value: String) {
         _uiState.update { state ->
             state.copy(note = value)
-        }
-    }
-
-    fun onLinkUrlChange(value: String) {
-        _uiState.update { state ->
-            state.copy(linkUrl = value)
-        }
-    }
-
-    fun onLinkDescriptionChange(value: String) {
-        _uiState.update { state ->
-            state.copy(linkDescription = value)
         }
     }
 
@@ -259,15 +246,6 @@ class DailyRecordViewModel @Inject constructor(
             return
         }
 
-        val linkUrl = currentState.linkUrl.trim()
-        val linkDescription = currentState.linkDescription.trim()
-        if (linkUrl.isBlank() && linkDescription.isNotBlank()) {
-            launch {
-                _uiEvent.emit(DailyRecordEvent.ShowMessage(LINK_URL_REQUIRED_MESSAGE))
-            }
-            return
-        }
-
         val sleepMinutes = calculateSleepMinutes(
             currentState.sleepHourInput,
             currentState.sleepMinuteInput
@@ -278,20 +256,6 @@ class DailyRecordViewModel @Inject constructor(
                 hospitalId = item.hospitalId,
                 note = item.note.ifBlank { null }
             )
-        }
-
-        val recordLink = if (linkUrl.isBlank()) {
-            null
-        } else {
-            try {
-                RecordLink(
-                    url = linkUrl,
-                    description = linkDescription.ifBlank { null }
-                )
-            } catch (e: IllegalArgumentException) {
-                launch { _uiEvent.emit(DailyRecordEvent.ShowMessage(e.message ?: DEFAULT_ERROR_MESSAGE)) }
-                return
-            }
         }
 
         val milestone = currentState.milestoneText.trim().ifBlank { null }
@@ -307,7 +271,6 @@ class DailyRecordViewModel @Inject constructor(
             medications = selectedMedicines,
             visits = visits,
             note = note,
-            link = recordLink,
             createdAt = baseRecord?.createdAt ?: now,
             updatedAt = now
         )
@@ -386,8 +349,6 @@ class DailyRecordViewModel @Inject constructor(
                 sleepMinuteInput = minutesToMinuteText(sleepMinutes),
                 milestoneText = record?.milestoneText.orEmpty(),
                 note = record?.note.orEmpty(),
-                linkUrl = record?.link?.url.orEmpty(),
-                linkDescription = record?.link?.description.orEmpty(),
                 selectedMedicationIds = selectedMedicines,
                 visitItems = updatedVisitItems
             )
@@ -510,7 +471,6 @@ class DailyRecordViewModel @Inject constructor(
         private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
         private const val NO_HOSPITAL_MESSAGE = "病院情報が登録されていません"
         private const val SELECT_HOSPITAL_MESSAGE = "病院を選択してください"
-        private const val LINK_URL_REQUIRED_MESSAGE = "リンクの説明を入力する場合はURLも入力してください"
     }
 }
 
@@ -524,8 +484,6 @@ data class DailyRecordUiState(
     val sleepMinuteInput: String = "",
     val milestoneText: String = "",
     val note: String = "",
-    val linkUrl: String = "",
-    val linkDescription: String = "",
     val medicines: List<MedicineChipUiState> = emptyList(),
     val selectedMedicationIds: Set<Int> = emptySet(),
     val showInactiveMedicines: Boolean = false,

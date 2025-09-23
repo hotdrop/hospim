@@ -117,8 +117,6 @@ fun DailyRecordScreen(
         onSleepMinuteChange = viewModel::onSleepMinuteChange,
         onMilestoneChange = viewModel::onMilestoneChange,
         onNoteChange = viewModel::onNoteChange,
-        onLinkUrlChange = viewModel::onLinkUrlChange,
-        onLinkDescriptionChange = viewModel::onLinkDescriptionChange,
         onMedicationClick = viewModel::onMedicationClick,
         onToggleInactiveMedicines = viewModel::onToggleInactiveMedicines,
         onAddVisitClick = viewModel::onAddVisitClick,
@@ -143,8 +141,6 @@ private fun DailyRecordScreenContent(
     onSleepMinuteChange: (String) -> Unit,
     onMilestoneChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
-    onLinkUrlChange: (String) -> Unit,
-    onLinkDescriptionChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
     onAddVisitClick: () -> Unit,
@@ -202,8 +198,6 @@ private fun DailyRecordScreenContent(
                         onSleepMinuteChange = onSleepMinuteChange,
                         onMilestoneChange = onMilestoneChange,
                         onNoteChange = onNoteChange,
-                        onLinkUrlChange = onLinkUrlChange,
-                        onLinkDescriptionChange = onLinkDescriptionChange,
                         onMedicationClick = onMedicationClick,
                         onToggleInactiveMedicines = onToggleInactiveMedicines,
                         onAddVisitClick = onAddVisitClick,
@@ -236,8 +230,6 @@ private fun DailyRecordForm(
     onSleepMinuteChange: (String) -> Unit,
     onMilestoneChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
-    onLinkUrlChange: (String) -> Unit,
-    onLinkDescriptionChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
     onAddVisitClick: () -> Unit,
@@ -323,34 +315,6 @@ private fun DailyRecordForm(
                 minLines = 5,
                 maxLines = 5
             )
-        }
-
-        item {
-            SectionTitle(
-                text = stringResource(id = R.string.daily_record_link_title),
-                icon = painterResource(R.drawable.ic_video)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = uiState.linkUrl,
-                    onValueChange = onLinkUrlChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(text = stringResource(id = R.string.daily_record_link_url_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Next
-                    )
-                )
-                OutlinedTextField(
-                    value = uiState.linkDescription,
-                    onValueChange = onLinkDescriptionChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(text = stringResource(id = R.string.daily_record_link_description_label)) },
-                    singleLine = true
-                )
-            }
         }
 
         item {
@@ -819,8 +783,6 @@ private fun DailyRecordScreenPreview() {
         sleepMinuteInput = "30",
         milestoneText = "初めて夜通し眠れた",
         note = "日中は特に問題なく過ごした。夜に少し咳が出たが落ち着いた。",
-        linkUrl = "https://example.com",
-        linkDescription = "検査結果",
         medicines = listOf(
             MedicineChipUiState(id = 1, label = "イブプロフェン", isActive = true),
             MedicineChipUiState(id = 2, label = "ビタミンC", isActive = true),
@@ -860,8 +822,6 @@ private fun DailyRecordScreenPreview() {
             onSleepMinuteChange = {},
             onMilestoneChange = {},
             onNoteChange = {},
-            onLinkUrlChange = {},
-            onLinkDescriptionChange = {},
             onMedicationClick = {},
             onToggleInactiveMedicines = {},
             onAddVisitClick = {},

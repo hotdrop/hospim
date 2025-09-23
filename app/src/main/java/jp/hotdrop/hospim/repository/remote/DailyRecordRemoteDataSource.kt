@@ -6,7 +6,6 @@ import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.DailyRecordVisit
-import jp.hotdrop.hospim.model.RecordLink
 import jp.hotdrop.hospim.repository.remote.entities.FirestoreDailyRecord
 
 @Reusable
@@ -43,12 +42,6 @@ class DailyRecordRemoteDataSource @Inject constructor(
                 )
             },
             note = note,
-            link = link?.let {
-                FirestoreDailyRecord.Link(
-                    url = it.url,
-                    description = it.description
-                )
-            },
             createdAt = createdAt,
             updatedAt = updatedAt
         )
@@ -66,12 +59,6 @@ class DailyRecordRemoteDataSource @Inject constructor(
                 )
             },
             note = note,
-            link = link?.let {
-                RecordLink(
-                    url = it.url,
-                    description = it.description
-                )
-            },
             createdAt = createdAt,
             updatedAt = updatedAt
         )

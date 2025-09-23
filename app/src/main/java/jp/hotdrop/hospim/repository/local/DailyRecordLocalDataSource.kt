@@ -5,7 +5,6 @@ import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.DailyRecordVisit
-import jp.hotdrop.hospim.model.RecordLink
 import jp.hotdrop.hospim.repository.local.converter.DailyRecordTypeConverters
 import jp.hotdrop.hospim.repository.local.dao.DailyRecordDao
 import jp.hotdrop.hospim.repository.local.entities.DailyRecordEntity
@@ -46,7 +45,6 @@ class DailyRecordLocalDataSource @Inject constructor(
             medications = medications,
             visits = visits.map { it.toModel() },
             note = note,
-            link = link?.toModel(),
             createdAt = createdAt,
             updatedAt = updatedAt
         )
@@ -59,7 +57,6 @@ class DailyRecordLocalDataSource @Inject constructor(
             medications = medications,
             visits = visits.map { it.toPayload() },
             note = note,
-            link = link?.toPayload(),
             createdAt = createdAt,
             updatedAt = updatedAt
         )
@@ -74,17 +71,5 @@ class DailyRecordLocalDataSource @Inject constructor(
         DailyRecordTypeConverters.VisitPayload(
             hospitalId = hospitalId,
             note = note
-        )
-
-    private fun DailyRecordTypeConverters.LinkPayload.toModel(): RecordLink =
-        RecordLink(
-            url = url,
-            description = description
-        )
-
-    private fun RecordLink.toPayload(): DailyRecordTypeConverters.LinkPayload =
-        DailyRecordTypeConverters.LinkPayload(
-            url = url,
-            description = description
         )
 }

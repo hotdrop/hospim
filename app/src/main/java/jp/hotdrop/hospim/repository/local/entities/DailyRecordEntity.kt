@@ -14,7 +14,6 @@ data class DailyRecordEntity(
     val medications: List<Int>,
     val visits: List<DailyRecordTypeConverters.VisitPayload>,
     val note: String?,
-    val link: DailyRecordTypeConverters.LinkPayload?,
     val createdAt: Instant,
     val updatedAt: Instant
 )

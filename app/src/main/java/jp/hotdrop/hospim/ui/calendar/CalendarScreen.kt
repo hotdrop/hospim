@@ -62,7 +62,6 @@ import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.DailyRecordVisit
 import jp.hotdrop.hospim.model.HospitalColor
-import jp.hotdrop.hospim.model.RecordLink
 import jp.hotdrop.hospim.model.toComposeColor
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 import java.time.DayOfWeek
@@ -470,13 +469,6 @@ private fun DailyRecordContent(
                 icon = painterResource(R.drawable.ic_note)
             )
         }
-        record.link?.let { link ->
-            DetailRow(
-                label = "リンク",
-                value = formatLink(link),
-                icon = painterResource(R.drawable.ic_video)
-            )
-        }
     }
 }
 
@@ -589,17 +581,6 @@ private fun formatSleep(minutes: Int?): String {
     }
 }
 
-private fun formatLink(link: RecordLink): String {
-    return buildString {
-        append(link.url)
-        link.description?.takeIf { it.isNotBlank() }?.let { desc ->
-            append("（")
-            append(desc)
-            append("）")
-        }
-    }
-}
-
 private fun formatMonth(yearMonth: YearMonth): String =
     yearMonth.format(MONTH_FORMATTER)
 
@@ -678,7 +659,6 @@ private fun sampleRecord(date: LocalDate, milestone: String? = null): DailyRecor
             DailyRecordVisit(hospitalId = 12, note = null)
         ),
         note = "体調良好。散歩に行った。",
-        link = RecordLink(url = "https://example.com", description = "共有メモ"),
         createdAt = Instant.parse("2025-01-01T09:00:00Z"),
         updatedAt = Instant.parse("2025-01-01T09:00:00Z")
     )
@@ -726,7 +706,6 @@ private fun sampleRecord2(date: LocalDate, milestone: String? = null): DailyReco
         medications = listOf(1, 2, 3, 4, 5),
         visits = listOf(),
         note = "体調良好。散歩に行った。",
-        link = RecordLink(url = "https://example.com", description = "共有メモ"),
         createdAt = Instant.parse("2025-01-01T09:00:00Z"),
         updatedAt = Instant.parse("2025-01-01T09:00:00Z")
     )

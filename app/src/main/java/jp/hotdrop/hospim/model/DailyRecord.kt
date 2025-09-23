@@ -10,7 +10,6 @@ data class DailyRecord(
     val medications: List<Int>,
     val visits: List<DailyRecordVisit>,
     val note: String?,
-    val link: RecordLink?,
     val createdAt: Instant,
     val updatedAt: Instant
 ) {
@@ -23,12 +22,3 @@ data class DailyRecordVisit(
     val hospitalId: Int,
     val note: String?
 )
-
-data class RecordLink(
-    val url: String,
-    val description: String?
-) {
-    init {
-        require(url.isNotBlank()) { "Link URL must not be blank." }
-    }
-}

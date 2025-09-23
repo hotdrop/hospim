@@ -62,9 +62,6 @@
     <string name="daily_record_milestone_label">概要（最大2行）</string>
     <string name="daily_record_note_title">note（任意）</string>
     <string name="daily_record_note_label">その他症状メモ</string>
-    <string name="daily_record_link_title">リンク（任意）</string>
-    <string name="daily_record_link_url_label">URL</string>
-    <string name="daily_record_link_description_label">説明（任意）</string>
     <string name="daily_record_save_button">保存する</string>
     <string name="daily_record_retry">再試行</string>
     <string name="daily_record_dialog_save">保存</string>

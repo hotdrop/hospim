@@ -36,13 +36,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -269,17 +267,6 @@ private fun CalendarDayCell(
         day.position != DayPosition.MonthDate -> MaterialTheme.colorScheme.outline
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val semanticsText = remember(day, hasRecord) {
-        buildString {
-            append(formatFullDate(day.date))
-            if (hasRecord) {
-                append("、記録あり")
-            }
-            if (day.position != DayPosition.MonthDate) {
-                append("、当月外")
-            }
-        }
-    }
 
     Box(
         modifier = modifier
@@ -287,7 +274,6 @@ private fun CalendarDayCell(
             .padding(4.dp)
             .clip(CircleShape)
             .background(backgroundColor)
-            .semantics { contentDescription = semanticsText }
             .let { base ->
                 if (day.position == DayPosition.MonthDate) {
                     base.clickableWithRole { onClick(day.date) }
@@ -437,6 +423,12 @@ private fun DailyRecordContent(
             DetailRow(
                 value = it,
                 icon = painterResource(R.drawable.ic_hospital)
+            )
+        }
+        if (record.takeABath) {
+            DetailRow(
+                value = stringResource(R.string.daily_record_take_a_bath_label),
+                icon = painterResource(R.drawable.ic_bath)
             )
         }
         record.note?.let {
@@ -606,7 +598,7 @@ private fun sampleRecord2(date: LocalDate): DailyRecord {
         date = date,
         sleepMinutes = 325,
         medications = listOf(1, 2, 3, 4, 5),
-        takeABath = false,
+        takeABath = true,
         hospitalMemo = "サンプル病院",
         note = "体調良好。散歩に行って色々みて回った。商店街にも言って昔の馴染みと話した。",
         createdAt = Instant.parse("2025-01-01T09:00:00Z"),

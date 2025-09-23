@@ -96,6 +96,12 @@ class DailyRecordViewModel @Inject constructor(
         }
     }
 
+    fun onTakeABathChange(value: Boolean) {
+        _uiState.update { state ->
+            state.copy(takeABath = value)
+        }
+    }
+
     fun onToggleInactiveMedicines() {
         _uiState.update { state ->
             state.copy(showInactiveMedicines = !state.showInactiveMedicines)
@@ -134,7 +140,7 @@ class DailyRecordViewModel @Inject constructor(
             date = currentState.date,
             sleepMinutes = sleepMinutes,
             medications = selectedMedicines,
-            takeABath = baseRecord?.takeABath ?: false,
+            takeABath = currentState.takeABath,
             hospitalMemo = currentState.hospitalMemo,
             note = note,
             createdAt = baseRecord?.createdAt ?: now,
@@ -211,7 +217,8 @@ class DailyRecordViewModel @Inject constructor(
                 sleepMinuteInput = minutesToMinuteText(sleepMinutes),
                 note = record?.note.orEmpty(),
                 selectedMedicationIds = selectedMedicines,
-                hospitalMemo = record?.hospitalMemo
+                hospitalMemo = record?.hospitalMemo,
+                takeABath = record?.takeABath ?: false
             )
         }
     }
@@ -284,12 +291,12 @@ data class DailyRecordUiState(
     val errorMessage: String? = null,
     val sleepHourInput: String = "",
     val sleepMinuteInput: String = "",
-    val milestoneText: String = "",
     val note: String = "",
     val medicines: List<MedicineChipUiState> = emptyList(),
     val selectedMedicationIds: Set<Int> = emptySet(),
     val showInactiveMedicines: Boolean = false,
-    val hospitalMemo: String? = null
+    val hospitalMemo: String? = null,
+    val takeABath: Boolean = false
 )
 
 @Immutable

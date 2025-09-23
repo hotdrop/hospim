@@ -22,11 +22,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Bathtub
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.HotTub
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -106,6 +109,7 @@ fun DailyRecordScreen(
         onMedicationClick = viewModel::onMedicationClick,
         onToggleInactiveMedicines = viewModel::onToggleInactiveMedicines,
         onChangeHospitalMemo = viewModel::onChangeHospitalMemo,
+        onTakeABathChange = viewModel::onTakeABathChange,
         onSaveClick = viewModel::onSaveClick
     )
 }
@@ -123,6 +127,7 @@ private fun DailyRecordScreenContent(
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
     onChangeHospitalMemo: (String) -> Unit,
+    onTakeABathChange: (Boolean) -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
@@ -173,6 +178,7 @@ private fun DailyRecordScreenContent(
                         onMedicationClick = onMedicationClick,
                         onToggleInactiveMedicines = onToggleInactiveMedicines,
                         onChangeHospitalMemo = onChangeHospitalMemo,
+                        onTakeABathChange = onTakeABathChange,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -272,6 +278,7 @@ private fun DailyRecordForm(
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
     onChangeHospitalMemo: (String) -> Unit,
+    onTakeABathChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -299,16 +306,23 @@ private fun DailyRecordForm(
         }
 
         item {
-            NoteSection(
-                note = uiState.note,
-                onChangeNote = onNoteChange
+            HospitalMemoSection(
+                hospitalMemo = uiState.hospitalMemo,
+                onChangeHospitalMemo = onChangeHospitalMemo
             )
         }
 
         item {
-            HospitalMemoSection(
-                hospitalMemo = uiState.hospitalMemo,
-                onChangeHospitalMemo = onChangeHospitalMemo
+            TakeABathSection(
+                checked = uiState.takeABath,
+                onCheckedChange = onTakeABathChange
+            )
+        }
+
+        item {
+            NoteSection(
+                note = uiState.note,
+                onChangeNote = onNoteChange
             )
         }
     }
@@ -457,14 +471,23 @@ private fun NoteSection(
     note: String?,
     onChangeNote: (String) -> Unit
 ) {
-    OutlinedTextField(
-        value = note ?: "",
-        onValueChange = onChangeNote,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(text = stringResource(id = R.string.daily_record_note_label)) },
-        minLines = 5,
-        maxLines = 5
-    )
+    Column {
+        SectionTitle(
+            text = stringResource(id = R.string.daily_record_note_title),
+            icon = painterResource(id = R.drawable.ic_note)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedTextField(
+            value = note ?: "",
+            onValueChange = onChangeNote,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(id = R.string.daily_record_note_label)) },
+            minLines = 3,
+            maxLines = 3
+        )
+    }
 }
 
 @Composable
@@ -472,25 +495,52 @@ private fun HospitalMemoSection(
     hospitalMemo: String?,
     onChangeHospitalMemo: (String) -> Unit,
 ) {
+    Column {
+        SectionTitle(
+            text = stringResource(id = R.string.daily_record_hospital_title),
+            icon = painterResource(id = R.drawable.ic_hospital)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = hospitalMemo ?: "",
+                onValueChange = onChangeHospitalMemo,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(text = stringResource(id = R.string.daily_record_hospital_label)) },
+                minLines = 1,
+                maxLines = 2
+            )
+        }
+    }
+}
+
+@Composable
+private fun TakeABathSection(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            painter = painterResource(id = R.drawable.ic_hospital),
-            contentDescription = "",
+            painter = painterResource(R.drawable.ic_bath),
+            contentDescription = stringResource(id = R.string.daily_record_take_a_bath_label),
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(32.dp)
         )
-        Spacer(modifier = Modifier.width(12.dp))
-        OutlinedTextField(
-            value = hospitalMemo ?: "",
-            onValueChange = onChangeHospitalMemo,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(text = stringResource(id = R.string.daily_record_hospital_label)) },
-            minLines = 1,
-            maxLines = 2
+        Spacer(modifier = Modifier.width(8.dp))
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+        Text(
+            text = stringResource(id = R.string.daily_record_take_a_bath_label)
         )
     }
 }
@@ -524,14 +574,13 @@ private fun formatFullDate(date: LocalDate): String {
     return date.format(formatter)
 }
 
-@Preview(showBackground = true, device = Devices.PIXEL_7)
+@Preview(showBackground = true)
 @Composable
 private fun DailyRecordScreenPreview() {
     val sampleUiState = DailyRecordUiState(
         date = LocalDate.of(2025, 1, 8),
         sleepHourInput = "6",
         sleepMinuteInput = "30",
-        milestoneText = "初めて夜通し眠れた",
         note = "日中は特に問題なく過ごした。夜に少し咳が出たが落ち着いた。",
         medicines = listOf(
             MedicineChipUiState(id = 1, label = "イブプロフェン", isActive = true),
@@ -540,7 +589,8 @@ private fun DailyRecordScreenPreview() {
         ),
         selectedMedicationIds = setOf(1, 3),
         showInactiveMedicines = true,
-        hospitalMemo = "サンプル病院"
+        hospitalMemo = "サンプル病院",
+        takeABath = true
     )
 
     HospimTheme {
@@ -555,6 +605,32 @@ private fun DailyRecordScreenPreview() {
             onMedicationClick = {},
             onToggleInactiveMedicines = {},
             onChangeHospitalMemo = {},
+            onTakeABathChange = {},
+            onSaveClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EmptyPreview() {
+    val sampleUiState = DailyRecordUiState(
+        date = LocalDate.of(2025, 1, 8),
+    )
+
+    HospimTheme {
+        DailyRecordScreenContent(
+            uiState = sampleUiState,
+            snackbarHostState = remember { SnackbarHostState() },
+            onNavigateUp = {},
+            onRetry = {},
+            onSleepHourChange = {},
+            onSleepMinuteChange = {},
+            onNoteChange = {},
+            onMedicationClick = {},
+            onToggleInactiveMedicines = {},
+            onChangeHospitalMemo = {},
+            onTakeABathChange = {},
             onSaveClick = {}
         )
     }

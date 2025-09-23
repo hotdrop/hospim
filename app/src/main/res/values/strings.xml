@@ -21,9 +21,11 @@
     <string name="daily_record_medication_title">服薬</string>
     <string name="daily_record_medication_empty">登録されているお薬がありません</string>
     <string name="daily_record_medication_toggle_inactive">使用頻度の低いお薬を表示</string>
-    <string name="daily_record_hospital_label">病院名を入力してください</string>
-    <string name="daily_record_note_title">note</string>
+    <string name="daily_record_note_title">メモ</string>
     <string name="daily_record_note_label">症状・出来事メモ</string>
+    <string name="daily_record_hospital_title">病院</string>
+    <string name="daily_record_hospital_label">病院名を入力してください</string>
+    <string name="daily_record_take_a_bath_label">入浴した</string>
     <string name="daily_record_save_button">保存する</string>
     <string name="daily_record_retry">再試行</string>
     <string name="daily_record_dialog_save">保存</string>

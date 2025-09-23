@@ -46,14 +46,10 @@
     <string name="medicine_screen_active_label">アクティブにする</string>
 
     <!-- 出来事画面 -->
-    <string name="milestone_sort_latest">新しい順</string>
-    <string name="milestone_sort_oldest">古い順</string>
     <string name="milestone_empty_title">表示できる出来事がありません</string>
     <string name="milestone_empty_supporting">日々の記録で出来事や病院の記録を追加してください</string>
     <string name="milestone_error_title">読み込みに失敗しました</string>
-    <string name="milestone_retry">再読み込み</string>
     <string name="milestone_year_title">%1$d年</string>
-    <string name="milestone_visited_label">病院へ行った</string>
 
     <!-- グラフ画面 -->
     <string name="graph_range_one_month">1ヶ月</string>

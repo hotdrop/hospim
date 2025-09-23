@@ -43,8 +43,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import jp.hotdrop.hospim.R
-import jp.hotdrop.hospim.model.HospitalColor
-import jp.hotdrop.hospim.model.toComposeColor
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 
 @Composable
@@ -235,7 +233,7 @@ private fun MilestoneList(
             itemsIndexed(
                 items = group.entries,
                 key = { _, entry -> entry.id },
-                contentType = { _, entry -> entry.type }
+                contentType = { _, _ -> "day" }
             ) { index, entry ->
                 MilestoneListItem(
                     entry = entry,
@@ -273,26 +271,26 @@ private fun YearHeader(
 
 @Composable
 private fun MilestoneListItem(
-    entry: MilestoneEntry,
+    entry: MilestoneDayEntry,
     onItemClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val unknownHospitalLabel = stringResource(R.string.daily_record_visit_unknown_hospital)
     val dateLabel = remember(entry.date) {
         entry.date.format(monthDayFormatter)
     }
-    val semanticsLabel = remember(entry, dateLabel, unknownHospitalLabel) {
-        when (entry) {
-            is MilestoneVisitEntry -> buildString {
-                append(dateLabel)
+    val visitedLabel = stringResource(R.string.milestone_visited_label)
+    val noteLabel = entry.note
+    val semanticsLabel = remember(entry, dateLabel, visitedLabel, noteLabel) {
+        buildString {
+            append(dateLabel)
+            if (entry.isGoToHospital) {
                 append(' ')
-                append(entry.hospitalName ?: unknownHospitalLabel)
-                entry.note?.let { note ->
-                    append(' ')
-                    append(note)
-                }
+                append(visitedLabel)
             }
-            is MilestoneTextEntry -> "$dateLabel ${entry.text}"
+            noteLabel?.let {
+                append(' ')
+                append(it)
+            }
         }
     }
 
@@ -314,51 +312,28 @@ private fun MilestoneListItem(
             textAlign = TextAlign.End
         )
         Spacer(modifier = Modifier.width(12.dp))
-        when (entry) {
-            is MilestoneVisitEntry -> VisitEntryContent(entry)
-            is MilestoneTextEntry -> MilestoneTextContent(entry)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (entry.isGoToHospital) {
+                Text(
+                    text = visitedLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (!noteLabel.isNullOrEmpty()) {
+                if (entry.isGoToHospital) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+                Text(
+                    text = noteLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun VisitEntryContent(entry: MilestoneVisitEntry) {
-    val defaultColor = MaterialTheme.colorScheme.onSurface
-    val hospitalName = entry.hospitalName ?: stringResource(R.string.daily_record_visit_unknown_hospital)
-    val hospitalColor = remember(entry.hospitalColor) {
-        entry.hospitalColor?.toComposeColor() ?: defaultColor
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = hospitalName,
-            style = MaterialTheme.typography.bodyLarge,
-            color = hospitalColor
-        )
-        entry.note?.let { note ->
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = note,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun MilestoneTextContent(entry: MilestoneTextEntry) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = entry.text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 
 private val monthDayFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("M/d", Locale.JAPAN)
+    DateTimeFormatter.ofPattern("MM/dd", Locale.JAPAN)
 
 @Preview(showBackground = true)
 @Composable
@@ -367,22 +342,23 @@ private fun MilestoneScreenPreview() {
         MilestoneYearGroup(
             year = 2025,
             entries = listOf(
-                MilestoneVisitEntry(
-                    id = "visit-2025-09-17-0",
-                    date = LocalDate.of(2025, 9, 17),
-                    hospitalName = "サンプル病院",
-                    hospitalColor = HospitalColor.Blue,
-                    note = "この病院のメモnoteです"
+                MilestoneDayEntry(
+                    id = "day-2025-09-12",
+                    date = LocalDate.of(2025, 9, 12),
+                    isGoToHospital = true,
+                    note = "ここにnoteの内容を表示する。改行や折り返しで全文表示すること"
                 ),
-                MilestoneTextEntry(
-                    id = "milestone-2025-09-16",
-                    date = LocalDate.of(2025, 9, 16),
-                    text = "出来事に記載した文字です"
+                MilestoneDayEntry(
+                    id = "day-2025-09-10",
+                    date = LocalDate.of(2025, 9, 10),
+                    isGoToHospital = false,
+                    note = "この日は出来事があった"
                 ),
-                MilestoneTextEntry(
-                    id = "milestone-2025-09-13",
-                    date = LocalDate.of(2025, 9, 13),
-                    text = "長い文字です。あいうえおかきくけこあいうえおかきくけこあいうえおかきくけこ"
+                MilestoneDayEntry(
+                    id = "day-2025-09-07",
+                    date = LocalDate.of(2025, 9, 7),
+                    isGoToHospital = true,
+                    note = null
                 )
             )
         )

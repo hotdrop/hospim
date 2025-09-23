@@ -7,7 +7,7 @@ data class DailyRecord(
     val date: LocalDate,
     val sleepMinutes: Int?,
     val medications: List<Int>,
-    val visits: List<DailyRecordVisit>,
+    val isGotoHospital: Boolean,
     val note: String?,
     val createdAt: Instant,
     val updatedAt: Instant
@@ -16,8 +16,3 @@ data class DailyRecord(
         require(sleepMinutes == null || sleepMinutes >= 0) { "Sleep minutes must not be negative." }
     }
 }
-
-data class DailyRecordVisit(
-    val hospitalId: Int,
-    val note: String?
-)

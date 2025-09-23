@@ -5,7 +5,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.ui.BaseViewModel
-import jp.hotdrop.hospim.usecase.HospitalUseCase
 import jp.hotdrop.hospim.usecase.MedicineUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.update
 
 @HiltViewModel
 class SettingViewModel @Inject constructor(
-    private val hospitalUseCase: HospitalUseCase,
     private val medicineUseCase: MedicineUseCase
 ) : BaseViewModel() {
 
@@ -34,36 +32,26 @@ class SettingViewModel @Inject constructor(
                 )
             }
 
-            val medicineResult = medicineUseCase.findAll()
-            val hospitalResult = hospitalUseCase.findAll()
-
-            val messages = buildList {
-                if (medicineResult is AppResult.Failure) {
-                    add(medicineResult.error.message ?: DEFAULT_ERROR_MESSAGE)
+            when (val medicineResult = medicineUseCase.findAll()) {
+                is AppResult.Success -> {
+                    _uiState.update { state ->
+                        state.copy(
+                            medicineCount = medicineResult.value.size,
+                            errorMessage = null,
+                            isLoading = false
+                        )
+                    }
                 }
-                if (hospitalResult is AppResult.Failure) {
-                    add(hospitalResult.error.message ?: DEFAULT_ERROR_MESSAGE)
+                is AppResult.Failure -> {
+                    val message = medicineResult.error.message ?: DEFAULT_ERROR_MESSAGE
+                    _uiState.update { state ->
+                        state.copy(
+                            medicineCount = null,
+                            errorMessage = message,
+                            isLoading = false
+                        )
+                    }
                 }
-            }
-
-            val errorMessage = messages.joinToString(separator = "\n").ifBlank { null }
-
-            val medicineCount = when (medicineResult) {
-                is AppResult.Success -> medicineResult.value.size
-                is AppResult.Failure -> null
-            }
-            val hospitalCount = when (hospitalResult) {
-                is AppResult.Success -> hospitalResult.value.size
-                is AppResult.Failure -> null
-            }
-
-            _uiState.update { state ->
-                state.copy(
-                    medicineCount = medicineCount,
-                    hospitalCount = hospitalCount,
-                    errorMessage = errorMessage,
-                    isLoading = false
-                )
             }
         }
     }
@@ -115,7 +103,6 @@ class SettingViewModel @Inject constructor(
 data class SettingUiState(
     val account: AccountUiState = AccountUiState(),
     val medicineCount: Int? = null,
-    val hospitalCount: Int? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val isRestoreConfirmDialogVisible: Boolean = false

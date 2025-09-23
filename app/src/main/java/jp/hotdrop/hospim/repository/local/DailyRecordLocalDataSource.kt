@@ -4,8 +4,6 @@ import dagger.Reusable
 import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.DailyRecordVisit
-import jp.hotdrop.hospim.repository.local.converter.DailyRecordTypeConverters
 import jp.hotdrop.hospim.repository.local.dao.DailyRecordDao
 import jp.hotdrop.hospim.repository.local.entities.DailyRecordEntity
 import kotlinx.coroutines.flow.Flow
@@ -42,7 +40,7 @@ class DailyRecordLocalDataSource @Inject constructor(
             date = date,
             sleepMinutes = sleepMinutes,
             medications = medications,
-            visits = visits.map { it.toModel() },
+            isGotoHospital = isGoToHospital,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt
@@ -53,21 +51,9 @@ class DailyRecordLocalDataSource @Inject constructor(
             date = date,
             sleepMinutes = sleepMinutes,
             medications = medications,
-            visits = visits.map { it.toPayload() },
+            isGoToHospital = isGotoHospital,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt
-        )
-
-    private fun DailyRecordTypeConverters.VisitPayload.toModel(): DailyRecordVisit =
-        DailyRecordVisit(
-            hospitalId = hospitalId,
-            note = note
-        )
-
-    private fun DailyRecordVisit.toPayload(): DailyRecordTypeConverters.VisitPayload =
-        DailyRecordTypeConverters.VisitPayload(
-            hospitalId = hospitalId,
-            note = note
         )
 }

@@ -3,8 +3,6 @@ package jp.hotdrop.hospim.repository.local
 import java.time.Instant
 import java.time.LocalDate
 import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.DailyRecordVisit
-import jp.hotdrop.hospim.repository.local.converter.DailyRecordTypeConverters
 import jp.hotdrop.hospim.repository.local.dao.DailyRecordDao
 import jp.hotdrop.hospim.repository.local.entities.DailyRecordEntity
 import kotlinx.coroutines.flow.Flow
@@ -19,10 +17,7 @@ class DailyRecordLocalDataSourceTest {
         date = LocalDate.of(2025, 1, 15),
         sleepMinutes = 420,
         medications = listOf(1, 2, 3),
-        visits = listOf(
-            DailyRecordTypeConverters.VisitPayload(hospitalId = 10, note = "AM"),
-            DailyRecordTypeConverters.VisitPayload(hospitalId = 11, note = null)
-        ),
+        isGoToHospital = true,
         note = "note",
         createdAt = Instant.parse("2025-01-14T10:00:00Z"),
         updatedAt = Instant.parse("2025-01-14T11:00:00Z")
@@ -48,10 +43,7 @@ class DailyRecordLocalDataSourceTest {
             date = sampleEntity.date,
             sleepMinutes = sampleEntity.sleepMinutes,
             medications = sampleEntity.medications,
-            visits = listOf(
-                DailyRecordVisit(hospitalId = 10, note = "AM"),
-                DailyRecordVisit(hospitalId = 11, note = null)
-            ),
+            isGotoHospital = true,
             note = sampleEntity.note,
             createdAt = sampleEntity.createdAt,
             updatedAt = sampleEntity.updatedAt
@@ -85,7 +77,7 @@ class DailyRecordLocalDataSourceTest {
         date = date,
         sleepMinutes = sleepMinutes,
         medications = medications,
-        visits = visits.map { DailyRecordVisit(hospitalId = it.hospitalId, note = it.note) },
+        isGotoHospital = isGoToHospital,
         note = note,
         createdAt = createdAt,
         updatedAt = updatedAt

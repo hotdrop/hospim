@@ -5,7 +5,6 @@ import dagger.Reusable
 import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.DailyRecordVisit
 import jp.hotdrop.hospim.repository.remote.entities.FirestoreDailyRecord
 
 @Reusable
@@ -34,12 +33,7 @@ class DailyRecordRemoteDataSource @Inject constructor(
             date = date,
             sleepMinutes = sleepMinutes,
             medications = medications,
-            visits = visits.map { visit ->
-                FirestoreDailyRecord.Visit(
-                    hospitalId = visit.hospitalId,
-                    note = visit.note
-                )
-            },
+            isGoToHospital = isGotoHospital,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt
@@ -50,12 +44,7 @@ class DailyRecordRemoteDataSource @Inject constructor(
             date = date,
             sleepMinutes = sleepMinutes,
             medications = medications,
-            visits = visits.map { visit ->
-                DailyRecordVisit(
-                    hospitalId = visit.hospitalId,
-                    note = visit.note
-                )
-            },
+            isGotoHospital = isGoToHospital,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt

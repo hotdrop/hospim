@@ -18,25 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -49,26 +41,22 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -80,8 +68,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import jp.hotdrop.hospim.R
-import jp.hotdrop.hospim.model.HospitalColor
-import jp.hotdrop.hospim.model.toComposeColor
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 
 @Composable
@@ -115,17 +101,10 @@ fun DailyRecordScreen(
         onRetry = viewModel::retry,
         onSleepHourChange = viewModel::onSleepHourChange,
         onSleepMinuteChange = viewModel::onSleepMinuteChange,
-        onMilestoneChange = viewModel::onMilestoneChange,
         onNoteChange = viewModel::onNoteChange,
         onMedicationClick = viewModel::onMedicationClick,
         onToggleInactiveMedicines = viewModel::onToggleInactiveMedicines,
-        onAddVisitClick = viewModel::onAddVisitClick,
-        onEditVisitClick = viewModel::onEditVisitClick,
-        onDeleteVisitClick = viewModel::onDeleteVisitClick,
-        onVisitDialogDismiss = viewModel::onVisitDialogDismiss,
-        onVisitDialogHospitalSelect = viewModel::onVisitDialogHospitalSelect,
-        onVisitDialogNoteChange = viewModel::onVisitDialogNoteChange,
-        onVisitDialogConfirm = viewModel::onVisitDialogConfirm,
+        onGoToHospitalChange = viewModel::onGoToHospitalChange,
         onSaveClick = viewModel::onSaveClick
     )
 }
@@ -139,17 +118,10 @@ private fun DailyRecordScreenContent(
     onRetry: () -> Unit,
     onSleepHourChange: (String) -> Unit,
     onSleepMinuteChange: (String) -> Unit,
-    onMilestoneChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
-    onAddVisitClick: () -> Unit,
-    onEditVisitClick: (Long) -> Unit,
-    onDeleteVisitClick: (Long) -> Unit,
-    onVisitDialogDismiss: () -> Unit,
-    onVisitDialogHospitalSelect: (Int) -> Unit,
-    onVisitDialogNoteChange: (String) -> Unit,
-    onVisitDialogConfirm: () -> Unit,
+    onGoToHospitalChange: (Boolean) -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
@@ -196,27 +168,13 @@ private fun DailyRecordScreenContent(
                         uiState = uiState,
                         onSleepHourChange = onSleepHourChange,
                         onSleepMinuteChange = onSleepMinuteChange,
-                        onMilestoneChange = onMilestoneChange,
                         onNoteChange = onNoteChange,
                         onMedicationClick = onMedicationClick,
                         onToggleInactiveMedicines = onToggleInactiveMedicines,
-                        onAddVisitClick = onAddVisitClick,
-                        onEditVisitClick = onEditVisitClick,
-                        onDeleteVisitClick = onDeleteVisitClick,
+                        onGoToHospitalChange = onGoToHospitalChange,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-            }
-
-            if (uiState.visitDialogState != null) {
-                VisitEditorDialog(
-                    dialogState = uiState.visitDialogState,
-                    hospitalOptions = uiState.hospitalOptions,
-                    onDismiss = onVisitDialogDismiss,
-                    onHospitalSelect = onVisitDialogHospitalSelect,
-                    onNoteChange = onVisitDialogNoteChange,
-                    onConfirm = onVisitDialogConfirm
-                )
             }
         }
     }
@@ -228,13 +186,10 @@ private fun DailyRecordForm(
     uiState: DailyRecordUiState,
     onSleepHourChange: (String) -> Unit,
     onSleepMinuteChange: (String) -> Unit,
-    onMilestoneChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
-    onAddVisitClick: () -> Unit,
-    onEditVisitClick: (Long) -> Unit,
-    onDeleteVisitClick: (Long) -> Unit,
+    onGoToHospitalChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -272,16 +227,9 @@ private fun DailyRecordForm(
         }
 
         item {
-            SectionHeaderWithAction(
-                title = stringResource(id = R.string.daily_record_visit_title),
-                actionLabel = stringResource(id = R.string.daily_record_visit_add),
-                onActionClick = onAddVisitClick
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            VisitSection(
-                visits = uiState.visitItems,
-                onEditVisitClick = onEditVisitClick,
-                onDeleteVisitClick = onDeleteVisitClick
+            HospitalVisitSection(
+                isGoToHospital = uiState.isGoToHospital,
+                onChangeCheckGoToHospital = onGoToHospitalChange
             )
         }
 
@@ -409,29 +357,6 @@ private fun SectionTitle(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
-    }
-}
-
-@Composable
-private fun SectionHeaderWithAction(
-    title: String,
-    actionLabel: String,
-    onActionClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SectionTitle(
-            text = title,
-            icon = painterResource(R.drawable.ic_hospital)
-        )
-        TextButton(onClick = onActionClick) {
-            Icon(imageVector = Icons.Outlined.Add, contentDescription = null)
-            Spacer(modifier = Modifier.size(4.dp))
-            Text(text = actionLabel)
-        }
     }
 }
 
@@ -566,190 +491,39 @@ private fun MedicationChip(
 }
 
 @Composable
-private fun VisitSection(
-    visits: List<VisitItemUiState>,
-    onEditVisitClick: (Long) -> Unit,
-    onDeleteVisitClick: (Long) -> Unit
+private fun HospitalVisitSection(
+    isGoToHospital: Boolean,
+    onChangeCheckGoToHospital: (Boolean) -> Unit,
 ) {
-    if (visits.isEmpty()) {
-        Text(
-            text = stringResource(id = R.string.daily_record_visit_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        return
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        visits.forEach { visit ->
-            VisitItem(
-                visit = visit,
-                onEditClick = { onEditVisitClick(visit.localId) },
-                onDeleteClick = { onDeleteVisitClick(visit.localId) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = isGoToHospital,
+                role = Role.Checkbox,
+                onValueChange = onChangeCheckGoToHospital
             )
-        }
-    }
-}
-
-@Composable
-private fun VisitItem(
-    visit: VisitItemUiState,
-    onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(visit.hospitalColor.toComposeColor())
-                    )
-                    Text(
-                        text = visit.hospitalName.ifBlank { stringResource(id = R.string.daily_record_visit_unknown_hospital) },
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Row {
-                    IconButton(onClick = onEditClick) {
-                        Icon(imageVector = Icons.Outlined.Edit, contentDescription = stringResource(id = R.string.daily_record_visit_edit_icon))
-                    }
-                    IconButton(onClick = onDeleteClick) {
-                        Icon(imageVector = Icons.Outlined.Delete, contentDescription = stringResource(id = R.string.daily_record_visit_delete_icon))
-                    }
-                }
-            }
-            Text(
-                text = visit.note.ifBlank { stringResource(id = R.string.daily_record_visit_no_note) },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun VisitEditorDialog(
-    dialogState: VisitDialogState,
-    hospitalOptions: List<HospitalOptionUiState>,
-    onDismiss: () -> Unit,
-    onHospitalSelect: (Int) -> Unit,
-    onNoteChange: (String) -> Unit,
-    onConfirm: () -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val selectedHospital = hospitalOptions.firstOrNull { it.id == dialogState.selectedHospitalId }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = if (dialogState.isNew) {
-                    stringResource(id = R.string.daily_record_visit_add_title)
-                } else {
-                    stringResource(id = R.string.daily_record_visit_edit_title)
-                }
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                ExposedDropdownMenuField(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = it },
-                    selectedHospital = selectedHospital,
-                    hospitalOptions = hospitalOptions,
-                    onHospitalSelect = {
-                        onHospitalSelect(it)
-                        expanded = false
-                    },
-                    errorMessage = dialogState.errorMessage
-                )
-
-                OutlinedTextField(
-                    value = dialogState.note,
-                    onValueChange = onNoteChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(text = stringResource(id = R.string.daily_record_visit_note_label)) },
-                    minLines = 3,
-                    maxLines = 4
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(text = stringResource(id = R.string.daily_record_dialog_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(id = R.string.daily_record_dialog_cancel))
-            }
-        }
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ExposedDropdownMenuField(
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    selectedHospital: HospitalOptionUiState?,
-    hospitalOptions: List<HospitalOptionUiState>,
-    onHospitalSelect: (Int) -> Unit,
-    errorMessage: String?
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = onExpandedChange
-        ) {
-            OutlinedTextField(
-                modifier = Modifier
-                    .menuAnchor(MenuAnchorType.PrimaryEditable, true)
-                    .fillMaxWidth(),
-                value = selectedHospital?.name ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(text = stringResource(id = R.string.daily_record_visit_hospital_label)) },
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-            )
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { onExpandedChange(false) }
-            ) {
-                hospitalOptions.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(text = option.name) },
-                        onClick = { onHospitalSelect(option.id) }
-                    )
-                }
-            }
-        }
-        if (errorMessage != null) {
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
+        Icon(
+            painter = painterResource(id = R.drawable.ic_hospital),
+            contentDescription = "",
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Checkbox(
+            checked = isGoToHospital,
+            onCheckedChange = null
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(id = R.string.daily_record_hospital_label),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -774,26 +548,7 @@ private fun DailyRecordScreenPreview() {
         ),
         selectedMedicationIds = setOf(1, 3),
         showInactiveMedicines = true,
-        visitItems = listOf(
-            VisitItemUiState(
-                localId = 1,
-                hospitalId = 1,
-                hospitalName = "さくら内科クリニック",
-                hospitalColor = HospitalColor.Green,
-                note = "血圧測定と薬の処方"
-            ),
-            VisitItemUiState(
-                localId = 2,
-                hospitalId = 2,
-                hospitalName = "あおば眼科",
-                hospitalColor = HospitalColor.Blue,
-                note = "定期検査。特に異常なし"
-            )
-        ),
-        hospitalOptions = listOf(
-            HospitalOptionUiState(id = 1, name = "さくら内科クリニック", color = HospitalColor.Green),
-            HospitalOptionUiState(id = 2, name = "あおば眼科", color = HospitalColor.Blue)
-        )
+        isGoToHospital = true
     )
 
     HospimTheme {
@@ -804,17 +559,10 @@ private fun DailyRecordScreenPreview() {
             onRetry = {},
             onSleepHourChange = {},
             onSleepMinuteChange = {},
-            onMilestoneChange = {},
             onNoteChange = {},
             onMedicationClick = {},
             onToggleInactiveMedicines = {},
-            onAddVisitClick = {},
-            onEditVisitClick = {},
-            onDeleteVisitClick = {},
-            onVisitDialogDismiss = {},
-            onVisitDialogHospitalSelect = {},
-            onVisitDialogNoteChange = {},
-            onVisitDialogConfirm = {},
+            onGoToHospitalChange = {},
             onSaveClick = {}
         )
     }

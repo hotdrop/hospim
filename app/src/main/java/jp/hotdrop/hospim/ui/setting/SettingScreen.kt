@@ -15,18 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.LocalHospital
-import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -38,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,7 +52,6 @@ fun SettingScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     onNavigateToMedicine: () -> Unit = {},
-    onNavigateToHospital: () -> Unit = {},
     viewModel: SettingViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,7 +63,6 @@ fun SettingScreen(
         onLoginClick = viewModel::onLoginClick,
         onLogoutClick = viewModel::onLogoutClick,
         onNavigateToMedicine = onNavigateToMedicine,
-        onNavigateToHospital = onNavigateToHospital,
         onRestoreClick = viewModel::onRestoreClick,
         onRestoreConfirm = viewModel::onRestoreConfirm,
         onRestoreDismiss = viewModel::onRestoreDialogDismiss,
@@ -83,7 +76,6 @@ private fun SettingScreenContent(
     onLoginClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onNavigateToMedicine: () -> Unit,
-    onNavigateToHospital: () -> Unit,
     onRestoreClick: () -> Unit,
     onRestoreConfirm: () -> Unit,
     onRestoreDismiss: () -> Unit,
@@ -136,9 +128,7 @@ private fun SettingScreenContent(
             item {
                 SettingNavigationCard(
                     medicineCount = uiState.medicineCount,
-                    hospitalCount = uiState.hospitalCount,
-                    onNavigateToMedicine = onNavigateToMedicine,
-                    onNavigateToHospital = onNavigateToHospital
+                    onNavigateToMedicine = onNavigateToMedicine
                 )
             }
         }
@@ -253,9 +243,7 @@ private fun RestoreMenuCard(
 @Composable
 private fun SettingNavigationCard(
     medicineCount: Int?,
-    hospitalCount: Int?,
     onNavigateToMedicine: () -> Unit,
-    onNavigateToHospital: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(
@@ -266,13 +254,6 @@ private fun SettingNavigationCard(
             title = "お薬情報の管理",
             subtitle = countLabel(medicineCount),
             onClick = onNavigateToMedicine
-        )
-        HorizontalDivider()
-        SettingNavigationItem(
-            iconRes = R.drawable.ic_hospital,
-            title = "病院情報の管理",
-            subtitle = countLabel(hospitalCount),
-            onClick = onNavigateToHospital
         )
     }
 }
@@ -402,7 +383,6 @@ private fun SettingScreenPreview() {
                     isLoggedIn = true
                 ),
                 medicineCount = 5,
-                hospitalCount = 3,
                 isLoading = false,
                 errorMessage = null,
                 isRestoreConfirmDialogVisible = false
@@ -410,7 +390,6 @@ private fun SettingScreenPreview() {
             onLoginClick = {},
             onLogoutClick = {},
             onNavigateToMedicine = {},
-            onNavigateToHospital = {},
             onRestoreClick = {},
             onRestoreConfirm = {},
             onRestoreDismiss = {},
@@ -427,15 +406,13 @@ private fun SettingScreenLoggedOutPreview() {
             uiState = SettingUiState(
                 account = AccountUiState(),
                 medicineCount = null,
-                hospitalCount = null,
                 isLoading = true,
-                errorMessage = "お薬と病院のデータを読み込めませんでした",
+                errorMessage = "お薬のデータを読み込めませんでした",
                 isRestoreConfirmDialogVisible = true
             ),
             onLoginClick = {},
             onLogoutClick = {},
             onNavigateToMedicine = {},
-            onNavigateToHospital = {},
             onRestoreClick = {},
             onRestoreConfirm = {},
             onRestoreDismiss = {},

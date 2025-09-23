@@ -3,7 +3,6 @@ package jp.hotdrop.hospim.repository.local.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
-import jp.hotdrop.hospim.repository.local.entities.HospitalEntity
 import jp.hotdrop.hospim.repository.local.entities.MedicineEntity
 
 @Dao

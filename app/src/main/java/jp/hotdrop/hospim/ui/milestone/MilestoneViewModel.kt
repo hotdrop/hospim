@@ -6,10 +6,8 @@ import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
-import jp.hotdrop.hospim.usecase.HospitalUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,8 +17,7 @@ import kotlinx.coroutines.flow.update
 
 @HiltViewModel
 class MilestoneViewModel @Inject constructor(
-    private val dailyRecordUseCase: DailyRecordUseCase,
-    private val hospitalUseCase: HospitalUseCase
+    private val dailyRecordUseCase: DailyRecordUseCase
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -33,11 +30,9 @@ class MilestoneViewModel @Inject constructor(
 
     private var observeJob: Job? = null
     private var latestRecords: List<DailyRecord> = emptyList()
-    private var hospitalsById: Map<Int, HospitalUiModel> = emptyMap()
     private var hasLoadedRecords: Boolean = false
 
     init {
-        loadHospitals()
         observeMilestones()
     }
 
@@ -53,7 +48,6 @@ class MilestoneViewModel @Inject constructor(
 
     fun retry() {
         observeMilestones(force = true)
-        loadHospitals()
     }
 
     private fun observeMilestones(force: Boolean = false) {
@@ -89,37 +83,11 @@ class MilestoneViewModel @Inject constructor(
         }
     }
 
-    private fun loadHospitals() {
-        launch {
-            when (val result = hospitalUseCase.findAll()) {
-                is AppResult.Success -> {
-                    hospitalsById = result.value.associate { hospital ->
-                        hospital.id to HospitalUiModel(
-                            name = hospital.name,
-                            color = hospital.color
-                        )
-                    }
-                    rebuildContent()
-                }
-                is AppResult.Failure -> {
-                    if (hospitalsById.isEmpty()) {
-                        val message = result.error.message ?: DEFAULT_ERROR_MESSAGE
-                        _uiState.update { state ->
-                            state.copy(status = MilestoneContentStatus.Error(message))
-                        }
-                    } else {
-                        onUnhandledException(result.error)
-                    }
-                }
-            }
-        }
-    }
-
     private fun rebuildContent() {
         if (!hasLoadedRecords) {
             return
         }
-        val groups = buildYearGroups(latestRecords, hospitalsById, _uiState.value.sortOrder)
+        val groups = buildYearGroups(latestRecords, _uiState.value.sortOrder)
         _uiState.update { state ->
             state.copy(
                 status = if (groups.isEmpty()) {
@@ -133,59 +101,34 @@ class MilestoneViewModel @Inject constructor(
 
     private fun buildYearGroups(
         records: List<DailyRecord>,
-        hospitalMap: Map<Int, HospitalUiModel>,
         sortOrder: MilestoneSortOrder
     ): List<MilestoneYearGroup> {
         if (records.isEmpty()) {
             return emptyList()
         }
 
-        val entries = mutableListOf<MilestoneEntry>()
-        val visitCounterByDate = mutableMapOf<LocalDate, Int>()
-        val milestoneCounterByDate = mutableMapOf<LocalDate, Int>()
-
-        records.forEach { record ->
-            val date = record.date
-            record.visits.forEach { visit ->
-                val visitIndex = visitCounterByDate.getOrElse(date) { 0 }
-                visitCounterByDate[date] = visitIndex + 1
-                val hospital = hospitalMap[visit.hospitalId]
-                val note = visit.note?.trim()?.takeIf { it.isNotEmpty() }
-                entries += MilestoneVisitEntry(
-                    id = "visit-$date-$visitIndex",
-                    date = date,
-                    hospitalName = hospital?.name,
-                    hospitalColor = hospital?.color,
-                    note = note
-                )
-            }
+        val entries = records.mapNotNull { record ->
             val noteText = record.note?.trim()?.takeIf { it.isNotEmpty() }
-            if (noteText != null) {
-                val milestoneIndex = milestoneCounterByDate.getOrElse(date) { 0 }
-                milestoneCounterByDate[date] = milestoneIndex + 1
-                entries += MilestoneTextEntry(
-                    id = "note-$date-$milestoneIndex",
-                    date = date,
-                    text = noteText
-                )
+            if (!record.isGotoHospital && noteText == null) {
+                return@mapNotNull null
             }
+            MilestoneDayEntry(
+                id = "day-${record.date}",
+                date = record.date,
+                isGoToHospital = record.isGotoHospital,
+                note = noteText
+            )
         }
 
         if (entries.isEmpty()) {
             return emptyList()
         }
 
-        val comparator = when (sortOrder) {
-            MilestoneSortOrder.Descending -> compareByDescending<MilestoneEntry> { it.date }
-            MilestoneSortOrder.Ascending -> compareBy { it.date }
-        }.thenBy { entry ->
-            when (entry.type) {
-                MilestoneEntryType.Visit -> 0
-                MilestoneEntryType.Milestone -> 1
-            }
-        }.thenBy { it.id }
+        val sortedEntries = when (sortOrder) {
+            MilestoneSortOrder.Descending -> entries.sortedWith(compareByDescending<MilestoneDayEntry> { it.date })
+            MilestoneSortOrder.Ascending -> entries.sortedWith(compareBy<MilestoneDayEntry> { it.date })
+        }
 
-        val sortedEntries = entries.sortedWith(comparator)
         val grouped = sortedEntries.groupBy { it.date.year }
         val sortedYears = when (sortOrder) {
             MilestoneSortOrder.Descending -> grouped.keys.sortedDescending()
@@ -198,11 +141,6 @@ class MilestoneViewModel @Inject constructor(
             )
         }
     }
-
-    private data class HospitalUiModel(
-        val name: String,
-        val color: HospitalColor
-    )
 
     companion object {
         private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
@@ -232,38 +170,13 @@ enum class MilestoneSortOrder {
 @Immutable
 data class MilestoneYearGroup(
     val year: Int,
-    val entries: List<MilestoneEntry>
+    val entries: List<MilestoneDayEntry>
 )
 
 @Immutable
-sealed interface MilestoneEntry {
-    val id: String
-    val date: LocalDate
-    val type: MilestoneEntryType
-}
-
-@Immutable
-data class MilestoneVisitEntry(
-    override val id: String,
-    override val date: LocalDate,
-    val hospitalName: String?,
-    val hospitalColor: HospitalColor?,
+data class MilestoneDayEntry(
+    val id: String,
+    val date: LocalDate,
+    val isGoToHospital: Boolean,
     val note: String?
-) : MilestoneEntry {
-    override val type: MilestoneEntryType = MilestoneEntryType.Visit
-}
-
-@Immutable
-data class MilestoneTextEntry(
-    override val id: String,
-    override val date: LocalDate,
-    val text: String
-) : MilestoneEntry {
-    override val type: MilestoneEntryType = MilestoneEntryType.Milestone
-}
-
-@Immutable
-enum class MilestoneEntryType {
-    Visit,
-    Milestone
-}
+)

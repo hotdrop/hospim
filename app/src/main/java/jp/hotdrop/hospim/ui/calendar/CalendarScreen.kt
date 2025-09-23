@@ -60,9 +60,6 @@ import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.DailyRecordVisit
-import jp.hotdrop.hospim.model.HospitalColor
-import jp.hotdrop.hospim.model.toComposeColor
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 import java.time.DayOfWeek
 import java.time.Instant
@@ -183,7 +180,6 @@ private fun CalendarContents(
                     status = uiState.status,
                     onRetry = onRetry,
                     medicineNames = uiState.medicineNames,
-                    hospitalInfos = uiState.hospitalInfos,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -340,7 +336,6 @@ private fun DailyRecordSection(
     status: CalendarContentStatus,
     onRetry: () -> Unit,
     medicineNames: Map<Int, String>,
-    hospitalInfos: Map<Int, HospitalUiModel>,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -379,8 +374,7 @@ private fun DailyRecordSection(
                     )
                     CalendarContentStatus.Success -> DailyRecordContent(
                         record = currentRecord,
-                        medicineNames = medicineNames,
-                        hospitalInfos = hospitalInfos
+                        medicineNames = medicineNames
                     )
                 }
             }
@@ -423,8 +417,7 @@ private fun ErrorContent(
 @Composable
 private fun DailyRecordContent(
     record: DailyRecord?,
-    medicineNames: Map<Int, String>,
-    hospitalInfos: Map<Int, HospitalUiModel>
+    medicineNames: Map<Int, String>
 ) {
     if (record == null) {
         Text(text = "この日の記録はまだありません。")
@@ -442,15 +435,12 @@ private fun DailyRecordContent(
             value = formatMedicationNames(record.medications, medicineNames),
             icon = painterResource(R.drawable.ic_medicine)
         )
-        if (record.visits.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                record.visits.forEachIndexed { index, visit ->
-                    VisitRow(
-                        visit = visit,
-                        hospitalInfo = hospitalInfos[visit.hospitalId]!!
-                    )
-                }
-            }
+        if (record.isGotoHospital) {
+            DetailRow(
+                label = "病院",
+                value = "病院へ行った",
+                icon = painterResource(R.drawable.ic_hospital)
+            )
         }
         record.note?.let {
             DetailRow(
@@ -482,38 +472,6 @@ private fun DetailOneLineRow(
         Text(
             text = "$label : ${value ?: "ー"}",
         )
-    }
-}
-
-@Composable
-private fun VisitRow(
-    visit: DailyRecordVisit,
-    hospitalInfo: HospitalUiModel
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_hospital),
-                contentDescription = "",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = hospitalInfo.name,
-                color = hospitalInfo.color.toComposeColor()
-            )
-        }
-
-        visit.note?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = it,
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
     }
 }
 
@@ -613,8 +571,8 @@ private fun CalendarContentsPreview() {
     HospimTheme {
         val today = LocalDate.of(2025, 1, 15)
         val records = mapOf(
-            LocalDate.of(2025, 1, 14) to sampleRecord(date = LocalDate.of(2025, 1, 14), milestone = "デイサービス参加"),
-            today to sampleRecord(date = today)
+            LocalDate.of(2025, 1, 14) to sampleRecord(date = LocalDate.of(2025, 1, 14), isGoToHospital = true),
+            today to sampleRecord(date = today, isGoToHospital = false)
         )
         CalendarContents(
             uiState = CalendarUiState(
@@ -624,11 +582,7 @@ private fun CalendarContentsPreview() {
                 selectedDate = today,
                 recordsByDate = records,
                 status = CalendarContentStatus.Success,
-                medicineNames = mapOf(1 to "睡眠薬A", 2 to "整腸剤B"),
-                hospitalInfos = mapOf(
-                    10 to HospitalUiModel(name = "さくら内科", color = HospitalColor.Blue),
-                    12 to HospitalUiModel(name = "ゆめクリニック", color = HospitalColor.Green)
-                )
+                medicineNames = mapOf(1 to "睡眠薬A", 2 to "整腸剤B")
             ),
             onDayClick = {},
             onRetry = {},
@@ -638,20 +592,16 @@ private fun CalendarContentsPreview() {
     }
 }
 
-private fun sampleRecord(date: LocalDate, milestone: String? = null): DailyRecord {
-    return DailyRecord(
+private fun sampleRecord(date: LocalDate, isGoToHospital: Boolean): DailyRecord =
+    DailyRecord(
         date = date,
         sleepMinutes = 420,
         medications = listOf(1, 2),
-        visits = listOf(
-            DailyRecordVisit(hospitalId = 10, note = "定期検診"),
-            DailyRecordVisit(hospitalId = 12, note = null)
-        ),
+        isGotoHospital = isGoToHospital,
         note = "体調良好。散歩に行った。",
         createdAt = Instant.parse("2025-01-01T09:00:00Z"),
         updatedAt = Instant.parse("2025-01-01T09:00:00Z")
     )
-}
 
 @Preview(showBackground = true)
 @Composable
@@ -676,8 +626,7 @@ private fun CalendarLongValuePreview() {
                     3 to "整腸剤C",
                     4 to "整腸剤D",
                     5 to "整腸剤E"
-                ),
-                hospitalInfos = mapOf()
+                )
             ),
             onDayClick = {},
             onRetry = {},
@@ -692,7 +641,7 @@ private fun sampleRecord2(date: LocalDate): DailyRecord {
         date = date,
         sleepMinutes = 325,
         medications = listOf(1, 2, 3, 4, 5),
-        visits = listOf(),
+        isGotoHospital = true,
         note = "体調良好。散歩に行った。",
         createdAt = Instant.parse("2025-01-01T09:00:00Z"),
         updatedAt = Instant.parse("2025-01-01T09:00:00Z")
@@ -712,8 +661,7 @@ private fun CalendarNotSelectPreview() {
                 selectedDate = today,
                 recordsByDate = mapOf(),
                 status = CalendarContentStatus.Success,
-                medicineNames = mapOf(),
-                hospitalInfos = mapOf()
+                medicineNames = mapOf()
             ),
             onDayClick = {},
             onRetry = {},
@@ -722,4 +670,3 @@ private fun CalendarNotSelectPreview() {
         )
     }
 }
-

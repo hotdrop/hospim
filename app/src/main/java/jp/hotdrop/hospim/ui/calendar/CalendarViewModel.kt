@@ -7,10 +7,8 @@ import java.time.YearMonth
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.HospitalColor
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
-import jp.hotdrop.hospim.usecase.HospitalUseCase
 import jp.hotdrop.hospim.usecase.MedicineUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +20,6 @@ import kotlinx.coroutines.flow.update
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val useCase: DailyRecordUseCase,
-    private val hospitalUseCase: HospitalUseCase,
     private val medicineUseCase: MedicineUseCase
 ) : BaseViewModel() {
 
@@ -42,8 +39,7 @@ class CalendarViewModel @Inject constructor(
             selectedDate = initialSelectedDate,
             recordsByDate = emptyMap(),
             status = CalendarContentStatus.Loading,
-            medicineNames = emptyMap(),
-            hospitalInfos = emptyMap()
+            medicineNames = emptyMap()
         )
     )
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
@@ -133,7 +129,6 @@ class CalendarViewModel @Inject constructor(
 
     private fun loadMasters() {
         loadMedicines()
-        loadHospitals()
     }
 
     private fun loadMedicines() {
@@ -148,30 +143,6 @@ class CalendarViewModel @Inject constructor(
                 is AppResult.Failure -> {
                     _uiState.update { state ->
                         state.copy(medicineNames = emptyMap())
-                    }
-                    onUnhandledException(result.error)
-                }
-            }
-        }
-    }
-
-    private fun loadHospitals() {
-        launch {
-            when (val result = hospitalUseCase.findAll()) {
-                is AppResult.Success -> {
-                    val infos = result.value.associate { hospital ->
-                        hospital.id to HospitalUiModel(
-                            name = hospital.name,
-                            color = hospital.color
-                        )
-                    }
-                    _uiState.update { state ->
-                        state.copy(hospitalInfos = infos)
-                    }
-                }
-                is AppResult.Failure -> {
-                    _uiState.update { state ->
-                        state.copy(hospitalInfos = emptyMap())
                     }
                     onUnhandledException(result.error)
                 }
@@ -213,8 +184,7 @@ data class CalendarUiState(
     val selectedDate: LocalDate,
     val recordsByDate: Map<LocalDate, DailyRecord>,
     val status: CalendarContentStatus,
-    val medicineNames: Map<Int, String>,
-    val hospitalInfos: Map<Int, HospitalUiModel>
+    val medicineNames: Map<Int, String>
 )
 
 sealed interface CalendarContentStatus {
@@ -222,9 +192,3 @@ sealed interface CalendarContentStatus {
     data object Success : CalendarContentStatus
     data class Error(val message: String) : CalendarContentStatus
 }
-
-@Immutable
-data class HospitalUiModel(
-    val name: String,
-    val color: HospitalColor
-)

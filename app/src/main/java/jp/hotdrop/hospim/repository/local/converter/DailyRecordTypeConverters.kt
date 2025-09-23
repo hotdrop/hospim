@@ -5,13 +5,9 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class DailyRecordTypeConverters {
@@ -40,45 +36,5 @@ class DailyRecordTypeConverters {
         return array.map { element -> element.jsonPrimitive.int }
     }
 
-    @TypeConverter
-    fun fromVisitList(values: List<VisitPayload>): String =
-        JsonArray(
-            values.map { visit ->
-                JsonObject(
-                    buildMap {
-                        put(KEY_HOSPITAL_ID, JsonPrimitive(visit.hospitalId))
-                        put(KEY_NOTE, visit.note?.let { note -> JsonPrimitive(note) } ?: JsonNull)
-                    }
-                )
-            }
-        ).toString()
-
-    @TypeConverter
-    fun toVisitList(json: String): List<VisitPayload> {
-        if (json.isBlank()) return emptyList()
-        val array = jsonParser.parseToJsonElement(json).jsonArray
-        return array.map { element ->
-            val obj = element.jsonObject
-            val note = obj[KEY_NOTE].asStringOrNull()
-            VisitPayload(
-                hospitalId = obj.getValue(KEY_HOSPITAL_ID).jsonPrimitive.int,
-                note = note
-            )
-        }
-    }
-
-    private fun JsonElement?.asStringOrNull(): String? = when (this) {
-        null, JsonNull -> null
-        else -> this.jsonPrimitive.content
-    }
-
-    data class VisitPayload(
-        val hospitalId: Int,
-        val note: String?
-    )
-
-    private companion object {
-        const val KEY_HOSPITAL_ID = "hospitalId"
-        const val KEY_NOTE = "note"
-    }
+    private companion object
 }

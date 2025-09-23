@@ -416,11 +416,7 @@ private fun SleepDistributionChart(
         CartesianValueFormatter { _, value, _ ->
             val index = value.toInt().coerceIn(data.slots.indices)
             val hour = data.slots[index].hour
-            if (hour % DISTRIBUTION_BOTTOM_AXIS_LABEL_STEP == 0) {
-                formatHourLabel(hour)
-            } else {
-                ""
-            }
+            formatHourLabel(hour)
         }
     }
 
@@ -433,7 +429,7 @@ private fun SleepDistributionChart(
         bottomAxis = HorizontalAxis.rememberBottom(
             valueFormatter = bottomAxisFormatter,
             itemPlacer = HorizontalAxis.ItemPlacer.aligned(
-                spacing = { DISTRIBUTION_AXIS_SPACING }
+                spacing = { DISTRIBUTION_BOTTOM_AXIS_LABEL_STEP }
             )
         )
     )
@@ -892,7 +888,6 @@ private val OtherMarkerColor = Color(0xFFF57C00)
 private const val MINUTES_PER_HOUR = 60f
 private const val DISTRIBUTION_VERTICAL_AXIS_STEP = 0.5f
 private const val DISTRIBUTION_MIN_CHART_MAX_HOURS = 1f
-private const val DISTRIBUTION_AXIS_SPACING = 1
 private const val DISTRIBUTION_BOTTOM_AXIS_LABEL_STEP = 3
 private val DISTRIBUTION_CHART_HEIGHT: Dp = 280.dp
 private val DISTRIBUTION_COLUMN_WIDTH: Dp = 20.dp

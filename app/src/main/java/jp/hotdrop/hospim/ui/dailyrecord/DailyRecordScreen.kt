@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
@@ -95,8 +97,12 @@ fun DailyRecordScreen(
         snackbarHostState = snackbarHostState,
         onNavigateUp = onNavigateUp,
         onRetry = viewModel::retry,
-        onSleepHourChange = viewModel::onSleepHourChange,
-        onSleepMinuteChange = viewModel::onSleepMinuteChange,
+        onAddSleepSession = viewModel::onAddSleepSession,
+        onRemoveSleepSession = viewModel::onRemoveSleepSession,
+        onSleepSessionStartHourChange = viewModel::onSleepSessionStartHourChange,
+        onSleepSessionStartMinuteChange = viewModel::onSleepSessionStartMinuteChange,
+        onSleepSessionEndHourChange = viewModel::onSleepSessionEndHourChange,
+        onSleepSessionEndMinuteChange = viewModel::onSleepSessionEndMinuteChange,
         onNoteChange = viewModel::onNoteChange,
         onMedicationClick = viewModel::onMedicationClick,
         onToggleInactiveMedicines = viewModel::onToggleInactiveMedicines,
@@ -113,8 +119,12 @@ private fun DailyRecordScreenContent(
     snackbarHostState: SnackbarHostState,
     onNavigateUp: () -> Unit,
     onRetry: () -> Unit,
-    onSleepHourChange: (String) -> Unit,
-    onSleepMinuteChange: (String) -> Unit,
+    onAddSleepSession: () -> Unit,
+    onRemoveSleepSession: (Long) -> Unit,
+    onSleepSessionStartHourChange: (Long, String) -> Unit,
+    onSleepSessionStartMinuteChange: (Long, String) -> Unit,
+    onSleepSessionEndHourChange: (Long, String) -> Unit,
+    onSleepSessionEndMinuteChange: (Long, String) -> Unit,
     onNoteChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
@@ -164,8 +174,12 @@ private fun DailyRecordScreenContent(
                 else -> {
                     DailyRecordForm(
                         uiState = uiState,
-                        onSleepHourChange = onSleepHourChange,
-                        onSleepMinuteChange = onSleepMinuteChange,
+                        onAddSleepSession = onAddSleepSession,
+                        onRemoveSleepSession = onRemoveSleepSession,
+                        onSleepSessionStartHourChange = onSleepSessionStartHourChange,
+                        onSleepSessionStartMinuteChange = onSleepSessionStartMinuteChange,
+                        onSleepSessionEndHourChange = onSleepSessionEndHourChange,
+                        onSleepSessionEndMinuteChange = onSleepSessionEndMinuteChange,
                         onNoteChange = onNoteChange,
                         onMedicationClick = onMedicationClick,
                         onToggleInactiveMedicines = onToggleInactiveMedicines,
@@ -264,8 +278,12 @@ private fun DailyRecordErrorContent(
 @Composable
 private fun DailyRecordForm(
     uiState: DailyRecordUiState,
-    onSleepHourChange: (String) -> Unit,
-    onSleepMinuteChange: (String) -> Unit,
+    onAddSleepSession: () -> Unit,
+    onRemoveSleepSession: (Long) -> Unit,
+    onSleepSessionStartHourChange: (Long, String) -> Unit,
+    onSleepSessionStartMinuteChange: (Long, String) -> Unit,
+    onSleepSessionEndHourChange: (Long, String) -> Unit,
+    onSleepSessionEndMinuteChange: (Long, String) -> Unit,
     onNoteChange: (String) -> Unit,
     onMedicationClick: (Int) -> Unit,
     onToggleInactiveMedicines: () -> Unit,
@@ -280,10 +298,13 @@ private fun DailyRecordForm(
     ) {
         item {
             SleepDurationSection(
-                hourInput = uiState.sleepHourInput,
-                minuteInput = uiState.sleepMinuteInput,
-                onHourChange = onSleepHourChange,
-                onMinuteChange = onSleepMinuteChange
+                sessions = uiState.sleepSessions,
+                onAddSession = onAddSleepSession,
+                onRemoveSession = onRemoveSleepSession,
+                onStartHourChange = onSleepSessionStartHourChange,
+                onStartMinuteChange = onSleepSessionStartMinuteChange,
+                onEndHourChange = onSleepSessionEndHourChange,
+                onEndMinuteChange = onSleepSessionEndMinuteChange
             )
         }
 
@@ -322,10 +343,13 @@ private fun DailyRecordForm(
 
 @Composable
 private fun SleepDurationSection(
-    hourInput: String,
-    minuteInput: String,
-    onHourChange: (String) -> Unit,
-    onMinuteChange: (String) -> Unit
+    sessions: List<SleepSessionInputUiState>,
+    onAddSession: () -> Unit,
+    onRemoveSession: (Long) -> Unit,
+    onStartHourChange: (Long, String) -> Unit,
+    onStartMinuteChange: (Long, String) -> Unit,
+    onEndHourChange: (Long, String) -> Unit,
+    onEndMinuteChange: (Long, String) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -337,36 +361,125 @@ private fun SleepDurationSection(
         Spacer(modifier = Modifier.height(4.dp))
         HorizontalDivider()
         Spacer(modifier = Modifier.height(12.dp))
+
+        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            sessions.forEachIndexed { index, session ->
+                SleepSessionRow(
+                    index = index,
+                    sessionCount = sessions.size,
+                    session = session,
+                    onStartHourChange = { value -> onStartHourChange(session.id, value) },
+                    onStartMinuteChange = { value -> onStartMinuteChange(session.id, value) },
+                    onEndHourChange = { value -> onEndHourChange(session.id, value) },
+                    onEndMinuteChange = { value -> onEndMinuteChange(session.id, value) },
+                    onRemove = { onRemoveSession(session.id) }
+                )
+            }
+
+            TextButton(
+                onClick = onAddSession,
+                modifier = Modifier.align(Alignment.Start)
+            ) {
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+                Spacer(modifier = Modifier.size(4.dp))
+                Text(text = stringResource(id = R.string.daily_record_sleep_add_session))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepSessionRow(
+    index: Int,
+    sessionCount: Int,
+    session: SleepSessionInputUiState,
+    onStartHourChange: (String) -> Unit,
+    onStartMinuteChange: (String) -> Unit,
+    onEndHourChange: (String) -> Unit,
+    onEndMinuteChange: (String) -> Unit,
+    onRemove: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = hourInput,
-                onValueChange = onHourChange,
-                modifier = Modifier.width(96.dp),
-                label = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_label)) },
-                placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
-                )
+            Text(
+                text = stringResource(id = R.string.daily_record_sleep_session_label, index + 1),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
             )
-            OutlinedTextField(
-                value = minuteInput,
-                onValueChange = onMinuteChange,
-                modifier = Modifier.width(96.dp),
-                label = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_label)) },
-                placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_placeholder)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                )
+            Spacer(modifier = Modifier.weight(1f))
+            if (sessionCount > 1) {
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = stringResource(id = R.string.daily_record_sleep_remove_session)
+                    )
+                }
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SleepTimeFields(
+                hour = session.startHour,
+                minute = session.startMinute,
+                onHourChange = onStartHourChange,
+                onMinuteChange = onStartMinuteChange,
+                minuteImeAction = ImeAction.Next
+            )
+            Text(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                text = "〜"
+            )
+            SleepTimeFields(
+                hour = session.endHour,
+                minute = session.endMinute,
+                onHourChange = onEndHourChange,
+                onMinuteChange = onEndMinuteChange,
+                minuteImeAction = ImeAction.Done
             )
         }
+    }
+}
+
+@Composable
+private fun SleepTimeFields(
+    hour: String,
+    minute: String,
+    onHourChange: (String) -> Unit,
+    onMinuteChange: (String) -> Unit,
+    minuteImeAction: ImeAction
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = hour,
+            onValueChange = onHourChange,
+            modifier = Modifier.width(64.dp),
+            label = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_label)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next
+            )
+        )
+        OutlinedTextField(
+            value = minute,
+            onValueChange = onMinuteChange,
+            modifier = Modifier.width(64.dp),
+            label = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_label)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = minuteImeAction
+            )
+        )
     }
 }
 
@@ -571,8 +684,22 @@ private fun formatFullDate(date: LocalDate): String {
 private fun DailyRecordScreenPreview() {
     val sampleUiState = DailyRecordUiState(
         date = LocalDate.of(2025, 1, 8),
-        sleepHourInput = "6",
-        sleepMinuteInput = "30",
+        sleepSessions = listOf(
+            SleepSessionInputUiState(
+                id = 0,
+                startHour = "23",
+                startMinute = "00",
+                endHour = "01",
+                endMinute = "30"
+            ),
+            SleepSessionInputUiState(
+                id = 1,
+                startHour = "14",
+                startMinute = "00",
+                endHour = "15",
+                endMinute = "00"
+            )
+        ),
         note = "日中は特に問題なく過ごした。夜に少し咳が出たが落ち着いた。",
         medicines = listOf(
             MedicineChipUiState(id = 1, label = "イブプロフェン", isActive = true),
@@ -591,8 +718,12 @@ private fun DailyRecordScreenPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onNavigateUp = {},
             onRetry = {},
-            onSleepHourChange = {},
-            onSleepMinuteChange = {},
+            onAddSleepSession = {},
+            onRemoveSleepSession = {},
+            onSleepSessionStartHourChange = { _, _ -> },
+            onSleepSessionStartMinuteChange = { _, _ -> },
+            onSleepSessionEndHourChange = { _, _ -> },
+            onSleepSessionEndMinuteChange = { _, _ -> },
             onNoteChange = {},
             onMedicationClick = {},
             onToggleInactiveMedicines = {},
@@ -608,6 +739,7 @@ private fun DailyRecordScreenPreview() {
 private fun EmptyPreview() {
     val sampleUiState = DailyRecordUiState(
         date = LocalDate.of(2025, 1, 8),
+        sleepSessions = listOf(SleepSessionInputUiState(id = 0))
     )
 
     HospimTheme {
@@ -616,8 +748,12 @@ private fun EmptyPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onNavigateUp = {},
             onRetry = {},
-            onSleepHourChange = {},
-            onSleepMinuteChange = {},
+            onAddSleepSession = {},
+            onRemoveSleepSession = {},
+            onSleepSessionStartHourChange = { _, _ -> },
+            onSleepSessionStartMinuteChange = { _, _ -> },
+            onSleepSessionEndHourChange = { _, _ -> },
+            onSleepSessionEndMinuteChange = { _, _ -> },
             onNoteChange = {},
             onMedicationClick = {},
             onToggleInactiveMedicines = {},

@@ -17,10 +17,12 @@
 
     <!-- 日々の記録画面 -->
     <string name="daily_record_sleep_title">睡眠時間</string>
-    <string name="daily_record_sleep_hour_label">時間</string>
-    <string name="daily_record_sleep_hour_placeholder">例: 6</string>
+    <string name="daily_record_sleep_session_label">睡眠 %1$d</string>
+    <string name="daily_record_sleep_hour_label">時</string>
     <string name="daily_record_sleep_minute_label">分</string>
-    <string name="daily_record_sleep_minute_placeholder">例: 30</string>
+    <string name="daily_record_sleep_add_session">睡眠時間を追加</string>
+    <string name="daily_record_sleep_remove_session">この睡眠時間を削除</string>
+    <string name="daily_record_sleep_invalid_input">睡眠時間の入力内容を確認してください</string>
     <string name="daily_record_medication_title">服薬</string>
     <string name="daily_record_medication_empty">登録されているお薬がありません</string>
     <string name="daily_record_medication_toggle_inactive">使用頻度の低いお薬を表示</string>

@@ -36,10 +36,26 @@ class DailyRecordViewModel @Inject constructor(
         runCatching { LocalDate.parse(it) }.getOrNull()
     } ?: LocalDate.now()
 
+    private var nextSleepSessionId = 0L
+
+    private fun newSleepSessionInput(
+        startHour: String = "",
+        startMinute: String = "",
+        endHour: String = "",
+        endMinute: String = ""
+    ): SleepSessionInputUiState = SleepSessionInputUiState(
+        id = nextSleepSessionId++,
+        startHour = startHour,
+        startMinute = startMinute,
+        endHour = endHour,
+        endMinute = endMinute
+    )
+
     private val _uiState = MutableStateFlow(
         DailyRecordUiState(
             date = targetDate,
-            isLoading = true
+            isLoading = true,
+            sleepSessions = listOf(newSleepSessionInput())
         )
     )
     val uiState: StateFlow<DailyRecordUiState> = _uiState.asStateFlow()
@@ -62,28 +78,74 @@ class DailyRecordViewModel @Inject constructor(
         loadMedicines()
     }
 
-    fun onSleepHourChange(value: String) {
-        val digits = value.filter(Char::isDigit)
-        if (digits.length > TIME_INPUT_MAX_LENGTH) {
-            return
-        }
+    fun onAddSleepSession() {
         _uiState.update { state ->
-            state.copy(sleepHourInput = digits)
+            state.copy(sleepSessions = state.sleepSessions + newSleepSessionInput())
         }
     }
 
-    fun onSleepMinuteChange(value: String) {
+    fun onRemoveSleepSession(id: Long) {
+        _uiState.update { state ->
+            val updated = state.sleepSessions.filterNot { it.id == id }
+            val nextList = if (updated.isEmpty()) listOf(newSleepSessionInput()) else updated
+            state.copy(sleepSessions = nextList)
+        }
+    }
+
+    fun onSleepSessionStartHourChange(id: Long, value: String) {
+        val sanitized = sanitizeHour(value) ?: return
+        updateSleepSession(id) { session -> session.copy(startHour = sanitized) }
+    }
+
+    fun onSleepSessionStartMinuteChange(id: Long, value: String) {
+        val sanitized = sanitizeMinute(value) ?: return
+        updateSleepSession(id) { session -> session.copy(startMinute = sanitized) }
+    }
+
+    fun onSleepSessionEndHourChange(id: Long, value: String) {
+        val sanitized = sanitizeHour(value) ?: return
+        updateSleepSession(id) { session -> session.copy(endHour = sanitized) }
+    }
+
+    fun onSleepSessionEndMinuteChange(id: Long, value: String) {
+        val sanitized = sanitizeMinute(value) ?: return
+        updateSleepSession(id) { session -> session.copy(endMinute = sanitized) }
+    }
+
+    private fun updateSleepSession(
+        id: Long,
+        transform: (SleepSessionInputUiState) -> SleepSessionInputUiState
+    ) {
+        _uiState.update { state ->
+            val updated = state.sleepSessions.map { session ->
+                if (session.id == id) transform(session) else session
+            }
+            state.copy(sleepSessions = updated)
+        }
+    }
+
+    private fun sanitizeHour(value: String): String? {
         val digits = value.filter(Char::isDigit)
         if (digits.length > TIME_INPUT_MAX_LENGTH) {
-            return
+            return null
         }
-        val minutes = digits.toIntOrNull()
-        if (minutes != null && minutes !in 0..59) {
-            return
+        if (digits.isBlank()) {
+            return digits
         }
-        _uiState.update { state ->
-            state.copy(sleepMinuteInput = digits)
+        val number = digits.toIntOrNull() ?: return null
+        return if (number in 0..23) digits else null
+    }
+
+    private fun sanitizeMinute(value: String): String? {
+        val digits = value.filter(Char::isDigit)
+        if (digits.length > TIME_INPUT_MAX_LENGTH) {
+            return null
         }
+        if (digits.isBlank()) {
+            return digits
+        }
+        val number = digits.toIntOrNull() ?: return null
+        return if (number in 0..59) digits else null
     }
 
     fun onNoteChange(value: String) {
@@ -128,27 +190,39 @@ class DailyRecordViewModel @Inject constructor(
             return
         }
 
-        val sleepTotalMinutes = calculateSleepMinutes(
-            currentState.sleepHourInput,
-            currentState.sleepMinuteInput
-        )
-        val sleepSessions = createSleepSessionsFromTotalMinutes(sleepTotalMinutes)
+        val sleepSessions = try {
+            currentState.sleepSessions.mapNotNull { it.toSleepSessionOrNull() }
+        } catch (error: IllegalArgumentException) {
+            val message = error.message ?: SLEEP_INPUT_ERROR_MESSAGE
+            launch {
+                _uiEvent.emit(DailyRecordEvent.ShowMessage(message))
+            }
+            return
+        }
 
         val note = currentState.note.trim().ifBlank { null }
         val selectedMedicines = currentState.selectedMedicationIds.sorted()
 
         val now = Instant.now()
         val baseRecord = originalRecord
-        val record = DailyRecord(
-            date = currentState.date,
-            sleepSessions = sleepSessions,
-            medications = selectedMedicines,
-            takeABath = currentState.takeABath,
-            hospitalMemo = currentState.hospitalMemo,
-            note = note,
-            createdAt = baseRecord?.createdAt ?: now,
-            updatedAt = now
-        )
+        val record = try {
+            DailyRecord(
+                date = currentState.date,
+                sleepSessions = sleepSessions,
+                medications = selectedMedicines,
+                takeABath = currentState.takeABath,
+                hospitalMemo = currentState.hospitalMemo,
+                note = note,
+                createdAt = baseRecord?.createdAt ?: now,
+                updatedAt = now
+            )
+        } catch (error: IllegalArgumentException) {
+            val message = error.message ?: SLEEP_INPUT_ERROR_MESSAGE
+            launch {
+                _uiEvent.emit(DailyRecordEvent.ShowMessage(message))
+            }
+            return
+        }
 
         launch {
             _uiState.update { it.copy(isSaving = true) }
@@ -210,14 +284,24 @@ class DailyRecordViewModel @Inject constructor(
     }
 
     private fun populateForm(record: DailyRecord?) {
-        val sleepMinutes = record?.totalSleepMinutes
         val selectedMedicines = record?.medications?.toSet() ?: emptySet()
+        val sessionInputs = record?.sleepSessions
+            ?.map { session ->
+                newSleepSessionInput(
+                    startHour = session.start.hour.toString(),
+                    startMinute = session.start.minute.toString(),
+                    endHour = session.end.hour.toString(),
+                    endMinute = session.end.minute.toString()
+                )
+            }
+            ?.takeIf { it.isNotEmpty() }
+            ?: listOf(newSleepSessionInput())
+
         _uiState.update { state ->
             state.copy(
                 isLoading = false,
                 errorMessage = null,
-                sleepHourInput = minutesToHourText(sleepMinutes),
-                sleepMinuteInput = minutesToMinuteText(sleepMinutes),
+                sleepSessions = sessionInputs,
                 note = record?.note.orEmpty(),
                 selectedMedicationIds = selectedMedicines,
                 hospitalMemo = record?.hospitalMemo,
@@ -255,34 +339,22 @@ class DailyRecordViewModel @Inject constructor(
         }
     }
 
-    private fun calculateSleepMinutes(hourText: String, minuteText: String): Int? {
-        val hours = hourText.toIntOrNull()
-        val minutes = minuteText.toIntOrNull()
-        if (hours == null && minutes == null) {
+    private fun SleepSessionInputUiState.toSleepSessionOrNull(): SleepSession? {
+        if (startHour.isBlank() && startMinute.isBlank() && endHour.isBlank() && endMinute.isBlank()) {
             return null
         }
-        val normalizedMinutes = (minutes ?: 0).coerceIn(0, 59)
-        return (hours ?: 0) * 60 + normalizedMinutes
+
+        val startHourValue = startHour.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
+        val startMinuteValue = startMinute.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
+        val endHourValue = endHour.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
+        val endMinuteValue = endMinute.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
+
+        val startTime = SleepTime(startHourValue, startMinuteValue)
+        val endTime = SleepTime(endHourValue, endMinuteValue)
+        val session = SleepSession(start = startTime, end = endTime)
+        require(session.durationMinutes > 0) { SLEEP_INPUT_ERROR_MESSAGE }
+        return session
     }
-
-    private fun createSleepSessionsFromTotalMinutes(totalMinutes: Int?): List<SleepSession> {
-        val minutes = totalMinutes ?: return emptyList()
-        if (minutes <= 0) return emptyList()
-        if (minutes >= MINUTES_PER_DAY) {
-            throw IllegalArgumentException("睡眠時間は1日以内で入力してください")
-        }
-        val end = SleepTime.fromElapsedMinutes(minutes)
-        return listOf(
-            SleepSession(
-                start = SleepTime(hour = 0, minute = 0),
-                end = end
-            )
-        )
-    }
-
-    private fun minutesToHourText(minutes: Int?): String = minutes?.let { (it / 60).toString() } ?: ""
-
-    private fun minutesToMinuteText(minutes: Int?): String = minutes?.let { (it % 60).toString() } ?: ""
 
     override fun onUnhandledException(t: Throwable) {
         super.onUnhandledException(t)
@@ -298,7 +370,7 @@ class DailyRecordViewModel @Inject constructor(
     companion object {
         private const val TIME_INPUT_MAX_LENGTH = 2
         private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
-        private const val MINUTES_PER_DAY = 24 * 60
+        private const val SLEEP_INPUT_ERROR_MESSAGE = "睡眠時間の入力内容を確認してください"
     }
 }
 
@@ -308,14 +380,22 @@ data class DailyRecordUiState(
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
-    val sleepHourInput: String = "",
-    val sleepMinuteInput: String = "",
+    val sleepSessions: List<SleepSessionInputUiState> = emptyList(),
     val note: String = "",
     val medicines: List<MedicineChipUiState> = emptyList(),
     val selectedMedicationIds: Set<Int> = emptySet(),
     val showInactiveMedicines: Boolean = false,
     val hospitalMemo: String? = null,
     val takeABath: Boolean = false
+)
+
+@Immutable
+data class SleepSessionInputUiState(
+    val id: Long,
+    val startHour: String = "",
+    val startMinute: String = "",
+    val endHour: String = "",
+    val endMinute: String = ""
 )
 
 @Immutable

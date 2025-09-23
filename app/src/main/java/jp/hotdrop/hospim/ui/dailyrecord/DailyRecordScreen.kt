@@ -287,22 +287,6 @@ private fun DailyRecordForm(
 
         item {
             SectionTitle(
-                text = stringResource(id = R.string.daily_record_milestone_title),
-                icon = painterResource(id = R.drawable.ic_milestone)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = uiState.milestoneText,
-                onValueChange = onMilestoneChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = stringResource(id = R.string.daily_record_milestone_label)) },
-                minLines = 2,
-                maxLines = 2
-            )
-        }
-
-        item {
-            SectionTitle(
                 text = stringResource(id = R.string.daily_record_note_title),
                 icon = painterResource(R.drawable.ic_note)
             )

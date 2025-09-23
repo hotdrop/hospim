@@ -58,10 +58,8 @@
     <string name="daily_record_visit_hospital_label">病院</string>
     <string name="daily_record_visit_edit_icon">受診内容を編集</string>
     <string name="daily_record_visit_delete_icon">受診を削除</string>
-    <string name="daily_record_milestone_title">出来事（任意）</string>
-    <string name="daily_record_milestone_label">概要（最大2行）</string>
     <string name="daily_record_note_title">note（任意）</string>
-    <string name="daily_record_note_label">その他症状メモ</string>
+    <string name="daily_record_note_label">症状・出来事メモ</string>
     <string name="daily_record_save_button">保存する</string>
     <string name="daily_record_retry">再試行</string>
     <string name="daily_record_dialog_save">保存</string>

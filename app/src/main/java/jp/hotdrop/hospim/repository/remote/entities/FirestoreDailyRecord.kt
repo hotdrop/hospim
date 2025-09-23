@@ -5,7 +5,6 @@ import java.time.LocalDate
 
 data class FirestoreDailyRecord(
     val date: LocalDate,
-    val milestoneText: String?,
     val sleepMinutes: Int?,
     val medications: List<Int>,
     val visits: List<Visit>,
@@ -21,7 +20,6 @@ data class FirestoreDailyRecord(
     companion object {
         const val COLLECTION = "days"
         const val FIELD_DATE = "dateKey"
-        const val FIELD_MILESTONE_TEXT = "milestoneText"
         const val FIELD_SLEEP_MINUTES = "sleepMinutes"
         const val FIELD_MEDICATIONS = "medications"
         const val FIELD_VISITS = "visits"

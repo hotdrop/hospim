@@ -40,7 +40,6 @@ class DailyRecordLocalDataSource @Inject constructor(
     private fun DailyRecordEntity.toModel(): DailyRecord =
         DailyRecord(
             date = date,
-            milestoneText = milestoneText,
             sleepMinutes = sleepMinutes,
             medications = medications,
             visits = visits.map { it.toModel() },
@@ -52,7 +51,6 @@ class DailyRecordLocalDataSource @Inject constructor(
     private fun DailyRecord.toEntity(): DailyRecordEntity =
         DailyRecordEntity(
             date = date,
-            milestoneText = milestoneText,
             sleepMinutes = sleepMinutes,
             medications = medications,
             visits = visits.map { it.toPayload() },

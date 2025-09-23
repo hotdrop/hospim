@@ -159,14 +159,14 @@ class MilestoneViewModel @Inject constructor(
                     note = note
                 )
             }
-            val milestoneText = record.milestoneText?.trim()?.takeIf { it.isNotEmpty() }
-            if (milestoneText != null) {
+            val noteText = record.note?.trim()?.takeIf { it.isNotEmpty() }
+            if (noteText != null) {
                 val milestoneIndex = milestoneCounterByDate.getOrElse(date) { 0 }
                 milestoneCounterByDate[date] = milestoneIndex + 1
                 entries += MilestoneTextEntry(
-                    id = "milestone-$date-$milestoneIndex",
+                    id = "note-$date-$milestoneIndex",
                     date = date,
-                    text = milestoneText
+                    text = noteText
                 )
             }
         }

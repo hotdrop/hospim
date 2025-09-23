@@ -266,7 +266,6 @@ class DailyRecordViewModel @Inject constructor(
         val baseRecord = originalRecord
         val record = DailyRecord(
             date = currentState.date,
-            milestoneText = milestone,
             sleepMinutes = sleepMinutes,
             medications = selectedMedicines,
             visits = visits,
@@ -347,7 +346,6 @@ class DailyRecordViewModel @Inject constructor(
                 errorMessage = null,
                 sleepHourInput = minutesToHourText(sleepMinutes),
                 sleepMinuteInput = minutesToMinuteText(sleepMinutes),
-                milestoneText = record?.milestoneText.orEmpty(),
                 note = record?.note.orEmpty(),
                 selectedMedicationIds = selectedMedicines,
                 visitItems = updatedVisitItems

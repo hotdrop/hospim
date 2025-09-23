@@ -32,7 +32,6 @@ class DailyRecordRemoteDataSource @Inject constructor(
     private fun DailyRecord.toFirestore(): FirestoreDailyRecord =
         FirestoreDailyRecord(
             date = date,
-            milestoneText = milestoneText,
             sleepMinutes = sleepMinutes,
             medications = medications,
             visits = visits.map { visit ->
@@ -49,7 +48,6 @@ class DailyRecordRemoteDataSource @Inject constructor(
     private fun FirestoreDailyRecord.toModel(): DailyRecord =
         DailyRecord(
             date = date,
-            milestoneText = milestoneText,
             sleepMinutes = sleepMinutes,
             medications = medications,
             visits = visits.map { visit ->

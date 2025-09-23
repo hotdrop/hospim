@@ -17,7 +17,6 @@ import org.junit.Test
 class DailyRecordLocalDataSourceTest {
     private val sampleEntity = DailyRecordEntity(
         date = LocalDate.of(2025, 1, 15),
-        milestoneText = "milestone",
         sleepMinutes = 420,
         medications = listOf(1, 2, 3),
         visits = listOf(
@@ -47,7 +46,6 @@ class DailyRecordLocalDataSourceTest {
 
         val expected = DailyRecord(
             date = sampleEntity.date,
-            milestoneText = sampleEntity.milestoneText,
             sleepMinutes = sampleEntity.sleepMinutes,
             medications = sampleEntity.medications,
             visits = listOf(
@@ -85,7 +83,6 @@ class DailyRecordLocalDataSourceTest {
 
     private fun DailyRecordEntity.toModel(): DailyRecord = DailyRecord(
         date = date,
-        milestoneText = milestoneText,
         sleepMinutes = sleepMinutes,
         medications = medications,
         visits = visits.map { DailyRecordVisit(hospitalId = it.hospitalId, note = it.note) },

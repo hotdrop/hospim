@@ -9,7 +9,6 @@ import jp.hotdrop.hospim.repository.local.converter.DailyRecordTypeConverters
 @Entity(tableName = "daily_records")
 data class DailyRecordEntity(
     @PrimaryKey val date: LocalDate,
-    val milestoneText: String?,
     val sleepMinutes: Int?,
     val medications: List<Int>,
     val visits: List<DailyRecordTypeConverters.VisitPayload>,

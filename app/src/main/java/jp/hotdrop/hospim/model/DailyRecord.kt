@@ -5,7 +5,6 @@ import java.time.LocalDate
 
 data class DailyRecord(
     val date: LocalDate,
-    val milestoneText: String?,
     val sleepMinutes: Int?,
     val medications: List<Int>,
     val visits: List<DailyRecordVisit>,

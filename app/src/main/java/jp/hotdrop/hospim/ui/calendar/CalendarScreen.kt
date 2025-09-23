@@ -266,7 +266,6 @@ private fun CalendarDayCell(
     onClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasMilestone = remember(record) { !record?.milestoneText.isNullOrBlank() }
     val hasRecord = remember(record) { record != null }
     val backgroundColor = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
     val dayTextColor = when {
@@ -274,14 +273,11 @@ private fun CalendarDayCell(
         day.position != DayPosition.MonthDate -> MaterialTheme.colorScheme.outline
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val semanticsText = remember(day, hasRecord, hasMilestone) {
+    val semanticsText = remember(day, hasRecord) {
         buildString {
             append(formatFullDate(day.date))
             if (hasRecord) {
                 append("、記録あり")
-            }
-            if (hasMilestone) {
-                append("、出来事あり")
             }
             if (day.position != DayPosition.MonthDate) {
                 append("、当月外")
@@ -311,14 +307,8 @@ private fun CalendarDayCell(
             color = dayTextColor
         )
 
-        if (hasMilestone) {
-            IndicatorDot(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 6.dp),
-                color = MaterialTheme.colorScheme.tertiary
-            )
-        } else if (hasRecord) {
+        // TODO 意図した仕様ではない
+        if (hasRecord) {
             IndicatorDot(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -651,7 +641,6 @@ private fun CalendarContentsPreview() {
 private fun sampleRecord(date: LocalDate, milestone: String? = null): DailyRecord {
     return DailyRecord(
         date = date,
-        milestoneText = milestone,
         sleepMinutes = 420,
         medications = listOf(1, 2),
         visits = listOf(
@@ -670,7 +659,7 @@ private fun CalendarLongValuePreview() {
     HospimTheme {
         val today = LocalDate.of(2025, 1, 15)
         val records = mapOf(
-            LocalDate.of(2025, 1, 14) to sampleRecord2(date = LocalDate.of(2025, 1, 14), milestone = "デイサービス参加"),
+            LocalDate.of(2025, 1, 14) to sampleRecord2(date = LocalDate.of(2025, 1, 14)),
             today to sampleRecord2(date = today)
         )
         CalendarContents(
@@ -698,10 +687,9 @@ private fun CalendarLongValuePreview() {
     }
 }
 
-private fun sampleRecord2(date: LocalDate, milestone: String? = null): DailyRecord {
+private fun sampleRecord2(date: LocalDate): DailyRecord {
     return DailyRecord(
         date = date,
-        milestoneText = milestone,
         sleepMinutes = 325,
         medications = listOf(1, 2, 3, 4, 5),
         visits = listOf(),

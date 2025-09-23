@@ -16,4 +16,12 @@ data class DailyRecord(
     init {
         require(sleepMinutes == null || sleepMinutes >= 0) { "Sleep minutes must not be negative." }
     }
+
+    fun haveHospitalMemo(): Boolean {
+        return !hospitalMemo.isNullOrEmpty()
+    }
+
+    fun haveNote(): Boolean {
+        return !note.isNullOrEmpty()
+    }
 }

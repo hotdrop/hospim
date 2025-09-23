@@ -141,7 +141,7 @@ private fun MilestoneList(
     LazyColumn(
         modifier = modifier,
         state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     ) {
         groups.forEach { group ->
             item(key = "header-${'$'}{group.year}") {
@@ -156,12 +156,6 @@ private fun MilestoneList(
                     entry = entry,
                     onItemClick = onItemClick
                 )
-                if (index != group.entries.lastIndex) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-            }
-            item(key = "divider-${'$'}{group.year}") {
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -214,7 +208,7 @@ private fun MilestoneListItem(
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.fillMaxWidth()) {
             if (entry.haveHospital()) {
                 Text(

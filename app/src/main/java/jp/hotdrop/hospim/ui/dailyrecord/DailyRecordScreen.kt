@@ -353,7 +353,7 @@ private fun SleepDurationSection(
             OutlinedTextField(
                 value = hourInput,
                 onValueChange = onHourChange,
-                modifier = Modifier.width(72.dp),
+                modifier = Modifier.width(96.dp),
                 label = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_label)) },
                 placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_hour_placeholder)) },
                 singleLine = true,
@@ -365,7 +365,7 @@ private fun SleepDurationSection(
             OutlinedTextField(
                 value = minuteInput,
                 onValueChange = onMinuteChange,
-                modifier = Modifier.width(72.dp),
+                modifier = Modifier.width(96.dp),
                 label = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_label)) },
                 placeholder = { Text(text = stringResource(id = R.string.daily_record_sleep_minute_placeholder)) },
                 singleLine = true,

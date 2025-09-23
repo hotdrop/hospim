@@ -49,6 +49,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -59,6 +60,10 @@ import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.DailyRecord
+import jp.hotdrop.hospim.ui.theme.AppBlue
+import jp.hotdrop.hospim.ui.theme.AppGreen
+import jp.hotdrop.hospim.ui.theme.AppPink
+import jp.hotdrop.hospim.ui.theme.CalendarSelectColor
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 import java.time.DayOfWeek
 import java.time.Instant
@@ -260,8 +265,21 @@ private fun CalendarDayCell(
     onClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasRecord = remember(record) { record != null }
-    val backgroundColor = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
+    val indicatorState = remember(record) {
+        CalendarIndicatorState(
+            showHospitalIcon = record?.haveHospitalMemo() ?: false,
+            showCheckIcon = record != null,
+            showBathIcon = record?.takeABath == true
+        )
+    }
+    val shouldShowIndicators = remember(indicatorState) {
+        indicatorState.showHospitalIcon || indicatorState.showCheckIcon || indicatorState.showBathIcon
+    }
+    val backgroundColor = if (isSelected) {
+        CalendarSelectColor
+    } else {
+        Color.Transparent
+    }
     val dayTextColor = when {
         isSelected -> MaterialTheme.colorScheme.onPrimary
         day.position != DayPosition.MonthDate -> MaterialTheme.colorScheme.outline
@@ -271,8 +289,7 @@ private fun CalendarDayCell(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .padding(4.dp)
-            .clip(CircleShape)
+            .padding(2.dp)
             .background(backgroundColor)
             .let { base ->
                 if (day.position == DayPosition.MonthDate) {
@@ -289,30 +306,87 @@ private fun CalendarDayCell(
             color = dayTextColor
         )
 
-        // TODO 意図した仕様ではない
-        if (hasRecord) {
-            IndicatorDot(
+        if (shouldShowIndicators && day.position == DayPosition.MonthDate) {
+            CalendarIndicators(
+                state = indicatorState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 6.dp),
-                color = MaterialTheme.colorScheme.secondary
+                    .fillMaxWidth()
             )
         }
     }
 }
 
 @Composable
-private fun IndicatorDot(
-    modifier: Modifier = Modifier,
-    color: Color
+private fun CalendarIndicators(
+    state: CalendarIndicatorState,
+    modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .size(6.dp)
-            .clip(CircleShape)
-            .background(color)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (state.showHospitalIcon) {
+                CalendarIndicatorIcon(
+                    painter = painterResource(id = R.drawable.ic_hospital),
+                    contentDescription = stringResource(id = R.string.calendar_indicator_hospital_memo),
+                    tint = AppPink
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            if (state.showCheckIcon) {
+                CalendarIndicatorIcon(
+                    painter = painterResource(id = R.drawable.ic_check),
+                    contentDescription = stringResource(id = R.string.calendar_indicator_has_record),
+                    tint = AppGreen
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            if (state.showBathIcon) {
+                CalendarIndicatorIcon(
+                    painter = painterResource(id = R.drawable.ic_bath),
+                    contentDescription = stringResource(id = R.string.calendar_indicator_bath),
+                    tint = AppBlue
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarIndicatorIcon(
+    painter: Painter,
+    contentDescription: String,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Icon(
+        painter = painter,
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier.size(16.dp)
     )
 }
+
+private data class CalendarIndicatorState(
+    val showHospitalIcon: Boolean,
+    val showCheckIcon: Boolean,
+    val showBathIcon: Boolean
+)
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
@@ -419,9 +493,9 @@ private fun DailyRecordContent(
             value = formatMedicationNames(record.medications, medicineNames),
             icon = painterResource(R.drawable.ic_medicine)
         )
-        record.hospitalMemo?.let {
+        if (record.haveHospitalMemo()) {
             DetailRow(
-                value = it,
+                value = record.hospitalMemo,
                 icon = painterResource(R.drawable.ic_hospital)
             )
         }
@@ -431,9 +505,9 @@ private fun DailyRecordContent(
                 icon = painterResource(R.drawable.ic_bath)
             )
         }
-        record.note?.let {
+        if (record.haveNote()) {
             DetailRow(
-                value = it,
+                value = record.note,
                 icon = painterResource(R.drawable.ic_note)
             )
         }

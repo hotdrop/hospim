@@ -9,6 +9,8 @@ import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppCompletable
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.DailyRecord
+import jp.hotdrop.hospim.model.SleepSession
+import jp.hotdrop.hospim.model.SleepTime
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
@@ -126,10 +128,11 @@ class DailyRecordViewModel @Inject constructor(
             return
         }
 
-        val sleepMinutes = calculateSleepMinutes(
+        val sleepTotalMinutes = calculateSleepMinutes(
             currentState.sleepHourInput,
             currentState.sleepMinuteInput
         )
+        val sleepSessions = createSleepSessionsFromTotalMinutes(sleepTotalMinutes)
 
         val note = currentState.note.trim().ifBlank { null }
         val selectedMedicines = currentState.selectedMedicationIds.sorted()
@@ -138,7 +141,7 @@ class DailyRecordViewModel @Inject constructor(
         val baseRecord = originalRecord
         val record = DailyRecord(
             date = currentState.date,
-            sleepMinutes = sleepMinutes,
+            sleepSessions = sleepSessions,
             medications = selectedMedicines,
             takeABath = currentState.takeABath,
             hospitalMemo = currentState.hospitalMemo,
@@ -207,7 +210,7 @@ class DailyRecordViewModel @Inject constructor(
     }
 
     private fun populateForm(record: DailyRecord?) {
-        val sleepMinutes = record?.sleepMinutes
+        val sleepMinutes = record?.totalSleepMinutes
         val selectedMedicines = record?.medications?.toSet() ?: emptySet()
         _uiState.update { state ->
             state.copy(
@@ -262,6 +265,21 @@ class DailyRecordViewModel @Inject constructor(
         return (hours ?: 0) * 60 + normalizedMinutes
     }
 
+    private fun createSleepSessionsFromTotalMinutes(totalMinutes: Int?): List<SleepSession> {
+        val minutes = totalMinutes ?: return emptyList()
+        if (minutes <= 0) return emptyList()
+        if (minutes >= MINUTES_PER_DAY) {
+            throw IllegalArgumentException("睡眠時間は1日以内で入力してください")
+        }
+        val end = SleepTime.fromElapsedMinutes(minutes)
+        return listOf(
+            SleepSession(
+                start = SleepTime(hour = 0, minute = 0),
+                end = end
+            )
+        )
+    }
+
     private fun minutesToHourText(minutes: Int?): String = minutes?.let { (it / 60).toString() } ?: ""
 
     private fun minutesToMinuteText(minutes: Int?): String = minutes?.let { (it % 60).toString() } ?: ""
@@ -280,6 +298,7 @@ class DailyRecordViewModel @Inject constructor(
     companion object {
         private const val TIME_INPUT_MAX_LENGTH = 2
         private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
+        private const val MINUTES_PER_DAY = 24 * 60
     }
 }
 

@@ -5,7 +5,10 @@ import dagger.Reusable
 import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.DailyRecord
+import jp.hotdrop.hospim.model.SleepSession
+import jp.hotdrop.hospim.model.SleepTime
 import jp.hotdrop.hospim.repository.remote.entities.FirestoreDailyRecord
+import jp.hotdrop.hospim.repository.remote.entities.FirestoreSleepSession
 
 @Reusable
 class DailyRecordRemoteDataSource @Inject constructor(
@@ -31,7 +34,7 @@ class DailyRecordRemoteDataSource @Inject constructor(
     private fun DailyRecord.toFirestore(): FirestoreDailyRecord =
         FirestoreDailyRecord(
             date = date,
-            sleepMinutes = sleepMinutes,
+            sleepSessions = sleepSessions.map { it.toFirestore() },
             medications = medications,
             takeABath = takeABath,
             hospitalMemo = hospitalMemo,
@@ -43,12 +46,26 @@ class DailyRecordRemoteDataSource @Inject constructor(
     private fun FirestoreDailyRecord.toModel(): DailyRecord =
         DailyRecord(
             date = date,
-            sleepMinutes = sleepMinutes,
+            sleepSessions = sleepSessions.map { it.toModel() },
             medications = medications,
             takeABath = takeABath,
             hospitalMemo = hospitalMemo,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt
+        )
+
+    private fun SleepSession.toFirestore(): FirestoreSleepSession =
+        FirestoreSleepSession(
+            startHour = start.hour,
+            startMinute = start.minute,
+            endHour = end.hour,
+            endMinute = end.minute
+        )
+
+    private fun FirestoreSleepSession.toModel(): SleepSession =
+        SleepSession(
+            start = SleepTime(startHour, startMinute),
+            end = SleepTime(endHour, endMinute)
         )
 }

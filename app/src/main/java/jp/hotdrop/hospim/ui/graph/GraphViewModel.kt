@@ -154,7 +154,7 @@ class GraphViewModel @Inject constructor(
 
         dateList.forEach { date ->
             val record = recordMap[date]
-            val minutes = record?.sleepMinutes
+            val minutes = record?.totalSleepMinutes
             val hours = minutes?.let { value ->
                 val hourComponent = value / 60f
                 val remainder = value % 60

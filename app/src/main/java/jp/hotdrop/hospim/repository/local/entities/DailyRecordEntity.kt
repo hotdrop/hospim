@@ -8,11 +8,18 @@ import java.time.LocalDate
 @Entity(tableName = "daily_records")
 data class DailyRecordEntity(
     @PrimaryKey val date: LocalDate,
-    val sleepMinutes: Int?,
+    val sleepSessions: List<SleepSessionEntity>,
     val medications: List<Int>,
     val takeABath: Boolean,
     val hospitalMemo: String?,
     val note: String?,
     val createdAt: Instant,
     val updatedAt: Instant
+)
+
+data class SleepSessionEntity(
+    val startHour: Int,
+    val startMinute: Int,
+    val endHour: Int,
+    val endMinute: Int
 )

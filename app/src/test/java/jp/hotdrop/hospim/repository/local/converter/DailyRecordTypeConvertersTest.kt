@@ -1,8 +1,9 @@
 package jp.hotdrop.hospim.repository.local.converter
 
-import org.junit.Assert.assertEquals
 import java.time.Instant
 import java.time.LocalDate
+import jp.hotdrop.hospim.repository.local.entities.SleepSessionEntity
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DailyRecordTypeConvertersTest {
@@ -29,6 +30,17 @@ class DailyRecordTypeConvertersTest {
         val source = listOf(1, 5, 9)
         val encoded = converters.fromIntList(source)
         val decoded = converters.toIntList(encoded)
+        assertEquals(source, decoded)
+    }
+
+    @Test
+    fun `sleep sessions round trip`() {
+        val source = listOf(
+            SleepSessionEntity(23, 0, 1, 30),
+            SleepSessionEntity(2, 30, 4, 0)
+        )
+        val encoded = converters.fromSleepSessions(source)
+        val decoded = converters.toSleepSessions(encoded)
         assertEquals(source, decoded)
     }
 }

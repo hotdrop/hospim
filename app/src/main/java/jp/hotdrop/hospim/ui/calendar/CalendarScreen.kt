@@ -60,6 +60,8 @@ import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.DailyRecord
+import jp.hotdrop.hospim.model.SleepSession
+import jp.hotdrop.hospim.model.SleepTime
 import jp.hotdrop.hospim.ui.theme.AppBlue
 import jp.hotdrop.hospim.ui.theme.AppGreen
 import jp.hotdrop.hospim.ui.theme.AppPink
@@ -486,7 +488,7 @@ private fun DailyRecordContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DetailRow(
-            value = formatSleep(record.sleepMinutes),
+            value = formatSleep(record.sleepSessions),
             icon = painterResource(R.drawable.ic_sleep)
         )
         DetailRow(
@@ -548,8 +550,20 @@ private fun formatMedicationNames(
     }
 }
 
-private fun formatSleep(minutes: Int?): String {
-    if (minutes == null) return "記録なし"
+private fun formatSleep(sessions: List<SleepSession>): String {
+    if (sessions.isEmpty()) return "記録なし"
+    val ranges = sessions.joinToString(separator = " / ") { session ->
+        "${formatSleepTime(session.start)}〜${formatSleepTime(session.end)}"
+    }
+    val totalMinutes = sessions.sumOf { it.durationMinutes }
+    val totalText = formatDuration(totalMinutes)
+    return "$ranges (合計$totalText)"
+}
+
+private fun formatSleepTime(time: SleepTime): String =
+    "%02d:%02d".format(time.hour, time.minute)
+
+private fun formatDuration(minutes: Int): String {
     val hours = minutes / 60
     val remainder = minutes % 60
     return if (remainder == 0) {
@@ -625,7 +639,16 @@ private fun CalendarContentsPreview() {
 private fun sampleRecord(date: LocalDate): DailyRecord =
     DailyRecord(
         date = date,
-        sleepMinutes = 420,
+        sleepSessions = listOf(
+            SleepSession(
+                start = SleepTime(23, 0),
+                end = SleepTime(1, 30)
+            ),
+            SleepSession(
+                start = SleepTime(14, 0),
+                end = SleepTime(15, 0)
+            )
+        ),
         medications = listOf(1, 2),
         takeABath = false,
         hospitalMemo = null,
@@ -670,7 +693,12 @@ private fun CalendarLongValuePreview() {
 private fun sampleRecord2(date: LocalDate): DailyRecord {
     return DailyRecord(
         date = date,
-        sleepMinutes = 325,
+        sleepSessions = listOf(
+            SleepSession(
+                start = SleepTime(2, 30),
+                end = SleepTime(5, 55)
+            )
+        ),
         medications = listOf(1, 2, 3, 4, 5),
         takeABath = true,
         hospitalMemo = "サンプル病院",

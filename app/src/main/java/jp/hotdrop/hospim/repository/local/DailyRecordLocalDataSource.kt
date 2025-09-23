@@ -4,8 +4,11 @@ import dagger.Reusable
 import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.DailyRecord
+import jp.hotdrop.hospim.model.SleepSession
+import jp.hotdrop.hospim.model.SleepTime
 import jp.hotdrop.hospim.repository.local.dao.DailyRecordDao
 import jp.hotdrop.hospim.repository.local.entities.DailyRecordEntity
+import jp.hotdrop.hospim.repository.local.entities.SleepSessionEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -38,7 +41,7 @@ class DailyRecordLocalDataSource @Inject constructor(
     private fun DailyRecordEntity.toModel(): DailyRecord =
         DailyRecord(
             date = date,
-            sleepMinutes = sleepMinutes,
+            sleepSessions = sleepSessions.map { it.toModel() },
             medications = medications,
             takeABath = takeABath,
             hospitalMemo = hospitalMemo,
@@ -50,12 +53,26 @@ class DailyRecordLocalDataSource @Inject constructor(
     private fun DailyRecord.toEntity(): DailyRecordEntity =
         DailyRecordEntity(
             date = date,
-            sleepMinutes = sleepMinutes,
+            sleepSessions = sleepSessions.map { it.toEntity() },
             medications = medications,
             takeABath = takeABath,
             hospitalMemo = hospitalMemo,
             note = note,
             createdAt = createdAt,
             updatedAt = updatedAt
+        )
+
+    private fun SleepSessionEntity.toModel(): SleepSession =
+        SleepSession(
+            start = SleepTime(startHour, startMinute),
+            end = SleepTime(endHour, endMinute)
+        )
+
+    private fun SleepSession.toEntity(): SleepSessionEntity =
+        SleepSessionEntity(
+            startHour = start.hour,
+            startMinute = start.minute,
+            endHour = end.hour,
+            endMinute = end.minute
         )
 }

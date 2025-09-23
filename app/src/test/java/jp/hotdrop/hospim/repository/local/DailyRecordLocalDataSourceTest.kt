@@ -3,8 +3,11 @@ package jp.hotdrop.hospim.repository.local
 import java.time.Instant
 import java.time.LocalDate
 import jp.hotdrop.hospim.model.DailyRecord
+import jp.hotdrop.hospim.model.SleepSession
+import jp.hotdrop.hospim.model.SleepTime
 import jp.hotdrop.hospim.repository.local.dao.DailyRecordDao
 import jp.hotdrop.hospim.repository.local.entities.DailyRecordEntity
+import jp.hotdrop.hospim.repository.local.entities.SleepSessionEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -13,9 +16,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DailyRecordLocalDataSourceTest {
+    private val sampleSleepSessions = listOf(
+        SleepSessionEntity(
+            startHour = 23,
+            startMinute = 0,
+            endHour = 1,
+            endMinute = 30
+        ),
+        SleepSessionEntity(
+            startHour = 14,
+            startMinute = 0,
+            endHour = 15,
+            endMinute = 0
+        )
+    )
+
     private val sampleEntity = DailyRecordEntity(
         date = LocalDate.of(2025, 1, 15),
-        sleepMinutes = 420,
+        sleepSessions = sampleSleepSessions,
         medications = listOf(1, 2, 3),
         takeABath = true,
         hospitalMemo = "サンプル病院",
@@ -42,7 +60,16 @@ class DailyRecordLocalDataSourceTest {
 
         val expected = DailyRecord(
             date = sampleEntity.date,
-            sleepMinutes = sampleEntity.sleepMinutes,
+            sleepSessions = listOf(
+                SleepSession(
+                    start = SleepTime(23, 0),
+                    end = SleepTime(1, 30)
+                ),
+                SleepSession(
+                    start = SleepTime(14, 0),
+                    end = SleepTime(15, 0)
+                )
+            ),
             medications = sampleEntity.medications,
             takeABath = sampleEntity.takeABath,
             hospitalMemo = sampleEntity.hospitalMemo,
@@ -77,7 +104,12 @@ class DailyRecordLocalDataSourceTest {
 
     private fun DailyRecordEntity.toModel(): DailyRecord = DailyRecord(
         date = date,
-        sleepMinutes = sleepMinutes,
+        sleepSessions = sleepSessions.map { session ->
+            SleepSession(
+                start = SleepTime(session.startHour, session.startMinute),
+                end = SleepTime(session.endHour, session.endMinute)
+            )
+        },
         medications = medications,
         takeABath = takeABath,
         hospitalMemo = hospitalMemo,

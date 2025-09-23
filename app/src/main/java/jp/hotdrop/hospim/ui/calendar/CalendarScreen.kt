@@ -552,20 +552,9 @@ private fun formatMedicationNames(
 
 private fun formatSleep(sessions: List<SleepSession>): String {
     if (sessions.isEmpty()) return "記録なし"
-    val ranges = sessions.joinToString(separator = " / ") { session ->
-        "${formatSleepTime(session.start)}〜${formatSleepTime(session.end)}"
-    }
     val totalMinutes = sessions.sumOf { it.durationMinutes }
-    val totalText = formatDuration(totalMinutes)
-    return "$ranges (合計$totalText)"
-}
-
-private fun formatSleepTime(time: SleepTime): String =
-    "%02d:%02d".format(time.hour, time.minute)
-
-private fun formatDuration(minutes: Int): String {
-    val hours = minutes / 60
-    val remainder = minutes % 60
+    val hours = totalMinutes / 60
+    val remainder = totalMinutes % 60
     return if (remainder == 0) {
         "${hours}時間"
     } else {

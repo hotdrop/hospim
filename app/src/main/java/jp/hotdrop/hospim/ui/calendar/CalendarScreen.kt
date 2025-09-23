@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,9 +38,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -277,22 +279,17 @@ private fun CalendarDayCell(
     val shouldShowIndicators = remember(indicatorState) {
         indicatorState.showHospitalIcon || indicatorState.showCheckIcon || indicatorState.showBathIcon
     }
-    val backgroundColor = if (isSelected) {
-        CalendarSelectColor
-    } else {
-        Color.Transparent
-    }
     val dayTextColor = when {
         isSelected -> MaterialTheme.colorScheme.onPrimary
         day.position != DayPosition.MonthDate -> MaterialTheme.colorScheme.outline
         else -> MaterialTheme.colorScheme.onSurface
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .aspectRatio(1f)
             .padding(2.dp)
-            .background(backgroundColor)
+            .semantics { this.selected = isSelected }
             .let { base ->
                 if (day.position == DayPosition.MonthDate) {
                     base.clickableWithRole { onClick(day.date) }
@@ -302,6 +299,16 @@ private fun CalendarDayCell(
             },
         contentAlignment = Alignment.Center
     ) {
+        if (isSelected) {
+            val minDimension = if (maxWidth < maxHeight) maxWidth else maxHeight
+            val circleDiameter = (minDimension * 0.99f).coerceAtLeast(0.dp)
+            Box(
+                modifier = Modifier
+                    .size(circleDiameter)
+                    .background(CalendarSelectColor, CircleShape)
+            )
+        }
+
         Text(
             text = day.date.dayOfMonth.toString(),
             style = MaterialTheme.typography.bodyLarge,

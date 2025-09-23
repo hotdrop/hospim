@@ -10,6 +10,7 @@ data class DailyRecordEntity(
     @PrimaryKey val date: LocalDate,
     val sleepMinutes: Int?,
     val medications: List<Int>,
+    val takeABath: Boolean,
     val hospitalMemo: String?,
     val note: String?,
     val createdAt: Instant,

@@ -35,6 +35,4 @@ class DailyRecordTypeConverters {
         val array = jsonParser.parseToJsonElement(json).jsonArray
         return array.map { element -> element.jsonPrimitive.int }
     }
-
-    private companion object
 }

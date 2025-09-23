@@ -134,6 +134,7 @@ class DailyRecordViewModel @Inject constructor(
             date = currentState.date,
             sleepMinutes = sleepMinutes,
             medications = selectedMedicines,
+            takeABath = baseRecord?.takeABath ?: false,
             hospitalMemo = currentState.hospitalMemo,
             note = note,
             createdAt = baseRecord?.createdAt ?: now,

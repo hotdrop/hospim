@@ -286,16 +286,11 @@ private fun CalendarDayCell(
     onClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val indicatorState = remember(record) {
-        CalendarIndicatorState(
-            showHospitalIcon = record?.haveHospitalMemo() ?: false,
-            showCheckIcon = record != null,
-            showBathIcon = record?.takeABath == true
-        )
-    }
-    val shouldShowIndicators = remember(indicatorState) {
-        indicatorState.showHospitalIcon || indicatorState.showCheckIcon || indicatorState.showBathIcon
-    }
+    val hasHospital = record?.haveHospitalMemo() ?: false
+    val hasCheck = record != null // TODO ここは睡眠にする
+    val hasBath = record?.takeABath ?: false
+    val shouldShowIndicators = hasHospital || hasCheck || hasBath
+
     val dayTextColor = when {
         isSelected -> MaterialTheme.colorScheme.onPrimary
         day.position != DayPosition.MonthDate -> MaterialTheme.colorScheme.outline
@@ -334,7 +329,9 @@ private fun CalendarDayCell(
 
         if (shouldShowIndicators && day.position == DayPosition.MonthDate) {
             CalendarIndicators(
-                state = indicatorState,
+                hasHospital = hasHospital,
+                hasCheck = hasCheck,  // TODO ここは睡眠にする
+                hasBath = hasBath,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -345,7 +342,9 @@ private fun CalendarDayCell(
 
 @Composable
 private fun CalendarIndicators(
-    state: CalendarIndicatorState,
+    hasHospital: Boolean,
+    hasCheck: Boolean,  // TODO ここは睡眠にする
+    hasBath: Boolean,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -356,11 +355,12 @@ private fun CalendarIndicators(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.CenterStart
         ) {
-            if (state.showHospitalIcon) {
-                CalendarIndicatorIcon(
+            if (hasHospital) {
+                Icon(
                     painter = painterResource(id = R.drawable.ic_hospital),
                     contentDescription = stringResource(id = R.string.calendar_indicator_hospital_memo),
-                    tint = AppPink
+                    tint = AppPink,
+                    modifier = modifier.size(16.dp)
                 )
             }
         }
@@ -369,11 +369,12 @@ private fun CalendarIndicators(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            if (state.showCheckIcon) {
-                CalendarIndicatorIcon(
+            if (hasCheck) {
+                Icon(
                     painter = painterResource(id = R.drawable.ic_check),
                     contentDescription = stringResource(id = R.string.calendar_indicator_has_record),
-                    tint = AppGreen
+                    tint = AppGreen,
+                    modifier = modifier.size(16.dp)
                 )
             }
         }
@@ -382,37 +383,17 @@ private fun CalendarIndicators(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.CenterEnd
         ) {
-            if (state.showBathIcon) {
-                CalendarIndicatorIcon(
+            if (hasBath) {
+                Icon(
                     painter = painterResource(id = R.drawable.ic_bath),
                     contentDescription = stringResource(id = R.string.calendar_indicator_bath),
-                    tint = AppBlue
+                    tint = AppBlue,
+                    modifier = modifier.size(16.dp)
                 )
             }
         }
     }
 }
-
-@Composable
-private fun CalendarIndicatorIcon(
-    painter: Painter,
-    contentDescription: String,
-    tint: Color,
-    modifier: Modifier = Modifier
-) {
-    Icon(
-        painter = painter,
-        contentDescription = contentDescription,
-        tint = tint,
-        modifier = modifier.size(16.dp)
-    )
-}
-
-private data class CalendarIndicatorState(
-    val showHospitalIcon: Boolean,
-    val showCheckIcon: Boolean,
-    val showBathIcon: Boolean
-)
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable

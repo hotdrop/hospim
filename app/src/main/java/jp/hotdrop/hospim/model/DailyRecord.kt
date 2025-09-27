@@ -21,10 +21,6 @@ data class DailyRecord(
         }
     }
 
-    @Deprecated("Use sleepSessions instead", ReplaceWith("totalSleepMinutes"))
-    val sleepMinutes: Int?
-        get() = totalSleepMinutes
-
     val totalSleepMinutes: Int?
         get() = sleepSessions.takeIf { it.isNotEmpty() }?.sumOf { it.durationMinutes }
 
@@ -64,14 +60,4 @@ data class SleepTime(
 
     val totalMinutes: Int
         get() = hour * 60 + minute
-
-    companion object {
-        fun fromElapsedMinutes(minutes: Int): SleepTime {
-            require(minutes in 0 until MINUTES_PER_DAY) { "Elapsed minutes must be between 0 and ${MINUTES_PER_DAY - 1}." }
-            val normalized = minutes % MINUTES_PER_DAY
-            val hour = normalized / 60
-            val minute = normalized % 60
-            return SleepTime(hour, minute)
-        }
-    }
 }

@@ -489,7 +489,8 @@ private fun DailyRecordContent(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DetailRow(
             value = formatSleep(record.sleepSessions),
-            icon = painterResource(R.drawable.ic_sleep)
+            icon = painterResource(R.drawable.ic_sleep),
+            trailingIcon = if (record.takeSleepingPill) painterResource(R.drawable.ic_medicine) else null
         )
         DetailRow(
             value = formatMedicationNames(record.medications, medicineNames),
@@ -520,6 +521,7 @@ private fun DailyRecordContent(
 private fun DetailRow(
     value: String? = null,
     icon: Painter,
+    trailingIcon: Painter? = null,
     contentDescription: String? = null
 ) {
     Row(
@@ -535,6 +537,15 @@ private fun DetailRow(
         Text(
             text = value ?: "ー",
         )
+        trailingIcon?.let {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                painter = trailingIcon,
+                contentDescription = "",
+                tint = AppPurple,
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
 }
 

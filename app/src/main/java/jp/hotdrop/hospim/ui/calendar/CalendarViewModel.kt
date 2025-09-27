@@ -54,20 +54,19 @@ class CalendarViewModel @Inject constructor(
 
     fun onVisibleMonthChanged(yearMonth: YearMonth) {
         val target = coerceMonth(yearMonth)
-        if (target == observingMonth) {
+        val isCurrentMonth = _uiState.value.currentMonth == target
+        if (isCurrentMonth && observingMonth == target) {
             return
         }
-
-        val currentSelected = _uiState.value.selectedDate
-        val adjustedSelected = adjustSelectedDate(currentSelected, target)
-
-        _uiState.update { state ->
-            state.copy(
-                currentMonth = target,
-                selectedDate = adjustedSelected
-            )
+        if (!isCurrentMonth) {
+            _uiState.update { state ->
+                state.copy(currentMonth = target)
+            }
         }
-        subscribeMonth(target)
+
+        if (observingMonth != target) {
+            subscribeMonth(target)
+        }
     }
 
     fun onDaySelected(date: LocalDate) {
@@ -154,15 +153,6 @@ class CalendarViewModel @Inject constructor(
         month < minMonth -> minMonth
         month > maxMonth -> maxMonth
         else -> month
-    }
-
-    private fun adjustSelectedDate(current: LocalDate, targetMonth: YearMonth): LocalDate {
-        val currentMonth = YearMonth.from(current)
-        if (currentMonth == targetMonth) {
-            return clampDate(current)
-        }
-        val dayOfMonth = current.dayOfMonth.coerceAtMost(targetMonth.lengthOfMonth())
-        return clampDate(targetMonth.atDay(dayOfMonth))
     }
 
     private fun clampDate(date: LocalDate): LocalDate = when {

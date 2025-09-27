@@ -31,6 +31,8 @@ class CalendarViewModel @Inject constructor(
     private val initialSelectedDate = clampDate(LocalDate.now())
     private val initialMonth = YearMonth.from(initialSelectedDate)
 
+    private var allJob: Job? = null
+
     private val _uiState = MutableStateFlow(
         CalendarUiState(
             calendarStartMonth = minMonth,
@@ -44,28 +46,58 @@ class CalendarViewModel @Inject constructor(
     )
     val uiState: StateFlow<CalendarUiState> = _uiState.asStateFlow()
 
-    private var monthJob: Job? = null
-    private var observingMonth: YearMonth? = null
-
     init {
-        subscribeMonth(initialMonth, force = true)
-        loadMasters()
+        onLoad()
+        onLoadMedicines()
+    }
+
+    private fun onLoad() {
+        allJob?.cancel()
+        allJob = launch {
+            useCase.observeAll()
+                .onStart {
+                    _uiState.update { it.copy(status = CalendarContentStatus.Loading) }
+                }
+                .collect { result ->
+                    when (result) {
+                        is AppResult.Success -> {
+                            val records = result.value.associateBy { it.date }
+                            _uiState.update { state ->
+                                state.copy(
+                                    recordsByDate = records,
+                                    status = CalendarContentStatus.Success
+                                )
+                            }
+                        }
+                        is AppResult.Failure -> {
+                            _uiState.update {
+                                it.copy(status = CalendarContentStatus.Error(result.error.message!!))
+                            }
+                        }
+                    }
+                }
+        }
+    }
+
+    private fun onLoadMedicines() {
+        launch {
+            when (val result = medicineUseCase.findAll()) {
+                is AppResult.Success -> {
+                    val names = result.value.associate { it.id to it.name }
+                    _uiState.update { it.copy(medicineNames = names) }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { it.copy(medicineNames = emptyMap()) }
+                    onUnhandledException(result.error)
+                }
+            }
+        }
     }
 
     fun onVisibleMonthChanged(yearMonth: YearMonth) {
         val target = coerceMonth(yearMonth)
-        val isCurrentMonth = _uiState.value.currentMonth == target
-        if (isCurrentMonth && observingMonth == target) {
-            return
-        }
-        if (!isCurrentMonth) {
-            _uiState.update { state ->
-                state.copy(currentMonth = target)
-            }
-        }
-
-        if (observingMonth != target) {
-            subscribeMonth(target)
+        if (_uiState.value.currentMonth != target) {
+            _uiState.update { it.copy(currentMonth = target) }
         }
     }
 
@@ -83,66 +115,6 @@ class CalendarViewModel @Inject constructor(
                 currentMonth = monthOfDate
             )
         }
-        subscribeMonth(monthOfDate)
-    }
-
-    private fun subscribeMonth(month: YearMonth, force: Boolean = false) {
-        val target = coerceMonth(month)
-        if (!force && observingMonth == target) {
-            return
-        }
-        observingMonth = target
-        monthJob?.cancel()
-        monthJob = launch {
-            useCase.observeByMonth(target)
-                .onStart {
-                    _uiState.update { state ->
-                        state.copy(status = CalendarContentStatus.Loading)
-                    }
-                }
-                .collect { result ->
-                    when (result) {
-                        is AppResult.Success -> {
-                            val records = result.value.associateBy { it.date }
-                            _uiState.update { state ->
-                                state.copy(
-                                    recordsByDate = records,
-                                    status = CalendarContentStatus.Success
-                                )
-                            }
-                        }
-                        is AppResult.Failure -> {
-                            val message = result.error.message ?: DEFAULT_ERROR_MESSAGE
-                            _uiState.update { state ->
-                                state.copy(status = CalendarContentStatus.Error(message))
-                            }
-                        }
-                    }
-                }
-        }
-    }
-
-    private fun loadMasters() {
-        loadMedicines()
-    }
-
-    private fun loadMedicines() {
-        launch {
-            when (val result = medicineUseCase.findAll()) {
-                is AppResult.Success -> {
-                    val names = result.value.associate { it.id to it.name }
-                    _uiState.update { state ->
-                        state.copy(medicineNames = names)
-                    }
-                }
-                is AppResult.Failure -> {
-                    _uiState.update { state ->
-                        state.copy(medicineNames = emptyMap())
-                    }
-                    onUnhandledException(result.error)
-                }
-            }
-        }
     }
 
     private fun coerceMonth(month: YearMonth): YearMonth = when {
@@ -155,10 +127,6 @@ class CalendarViewModel @Inject constructor(
         date.isBefore(minDate) -> minDate
         date.isAfter(maxDate) -> maxDate
         else -> date
-    }
-
-    companion object {
-        private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
     }
 }
 

@@ -26,12 +26,6 @@ class DailyRecordUseCase @Inject constructor(
         return repository.observeRange(start, endInclusive)
     }
 
-    fun observeByMonth(yearMonth: YearMonth): Flow<AppResult<List<DailyRecord>>> {
-        val start = yearMonth.atDay(1)
-        val end = yearMonth.atEndOfMonth()
-        return repository.observeRange(start, end)
-    }
-
     suspend fun save(record: DailyRecord): AppCompletable {
         return repository.save(record)
     }

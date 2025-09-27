@@ -87,7 +87,7 @@ class DailyRecordViewModel @Inject constructor(
     fun onRemoveSleepSession(id: Long) {
         _uiState.update { state ->
             val updated = state.sleepSessions.filterNot { it.id == id }
-            val nextList = if (updated.isEmpty()) listOf(newSleepSessionInput()) else updated
+            val nextList = updated.ifEmpty { listOf(newSleepSessionInput()) }
             state.copy(sleepSessions = nextList)
         }
     }

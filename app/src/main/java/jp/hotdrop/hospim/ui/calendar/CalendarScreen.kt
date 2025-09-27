@@ -99,9 +99,10 @@ fun CalendarScreen(
         CalendarContents(
             uiState = uiState,
             onDayClick = viewModel::onDaySelected,
-            onRetry = viewModel::retry,
             onMonthChanged = viewModel::onVisibleMonthChanged,
-            onEditRecord = onEditRecord
+            onEditRecord = {
+                onEditRecord(uiState.selectedDate)
+            }
         )
     }
 }
@@ -110,9 +111,8 @@ fun CalendarScreen(
 private fun CalendarContents(
     uiState: CalendarUiState,
     onDayClick: (LocalDate) -> Unit,
-    onRetry: () -> Unit,
     onMonthChanged: (YearMonth) -> Unit,
-    onEditRecord: (LocalDate) -> Unit,
+    onEditRecord: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val firstDayOfWeek = remember { getFirstDayOfWeek() }
@@ -217,24 +217,24 @@ private fun CalendarContents(
                     selectedDate = uiState.selectedDate,
                     record = uiState.recordsByDate[uiState.selectedDate],
                     status = uiState.status,
-                    onRetry = onRetry,
+                    onEditRecord = onEditRecord,
                     medicineNames = uiState.medicineNames,
                     modifier = Modifier.fillMaxSize()
                 )
             }
         }
 
-        FloatingActionButton(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 24.dp, bottom = 24.dp),
-            onClick = { onEditRecord(uiState.selectedDate) }
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Edit,
-                contentDescription = "記録を編集"
-            )
-        }
+//        FloatingActionButton(
+//            modifier = Modifier
+//                .align(Alignment.BottomEnd)
+//                .padding(end = 24.dp, bottom = 24.dp),
+//            onClick = { onEditRecord(uiState.selectedDate) }
+//        ) {
+//            Icon(
+//                imageVector = Icons.Rounded.Edit,
+//                contentDescription = "記録を編集"
+//            )
+//        }
     }
 }
 
@@ -435,7 +435,7 @@ private fun DailyRecordSection(
     selectedDate: LocalDate,
     record: DailyRecord?,
     status: CalendarContentStatus,
-    onRetry: () -> Unit,
+    onEditRecord: () -> Unit,
     medicineNames: Map<Int, String>,
     modifier: Modifier = Modifier
 ) {
@@ -446,7 +446,8 @@ private fun DailyRecordSection(
             topEnd = 16.dp
         ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        onClick = onEditRecord
     ) {
         Column(
             modifier = Modifier
@@ -469,10 +470,7 @@ private fun DailyRecordSection(
             ) { (currentStatus, currentRecord) ->
                 when (currentStatus) {
                     CalendarContentStatus.Loading -> LoadingContent()
-                    is CalendarContentStatus.Error -> ErrorContent(
-                        message = currentStatus.message,
-                        onRetry = onRetry
-                    )
+                    is CalendarContentStatus.Error -> ErrorContent(currentStatus.message)
                     CalendarContentStatus.Success -> DailyRecordContent(
                         record = currentRecord,
                         medicineNames = medicineNames
@@ -497,8 +495,7 @@ private fun LoadingContent() {
 
 @Composable
 private fun ErrorContent(
-    message: String,
-    onRetry: () -> Unit
+    message: String
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -509,9 +506,6 @@ private fun ErrorContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error
         )
-        TextButton(onClick = onRetry) {
-            Text(text = "再読み込み")
-        }
     }
 }
 
@@ -657,7 +651,6 @@ private fun CalendarContentsPreview() {
                 medicineNames = mapOf(1 to "睡眠薬A", 2 to "整腸剤B")
             ),
             onDayClick = {},
-            onRetry = {},
             onMonthChanged = {},
             onEditRecord = {}
         )
@@ -711,7 +704,6 @@ private fun CalendarLongValuePreview() {
                 )
             ),
             onDayClick = {},
-            onRetry = {},
             onMonthChanged = {},
             onEditRecord = {}
         )
@@ -752,7 +744,6 @@ private fun CalendarNotSelectPreview() {
                 medicineNames = mapOf()
             ),
             onDayClick = {},
-            onRetry = {},
             onMonthChanged = {},
             onEditRecord = {}
         )

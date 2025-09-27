@@ -86,10 +86,6 @@ class CalendarViewModel @Inject constructor(
         subscribeMonth(monthOfDate)
     }
 
-    fun retry() {
-        subscribeMonth(_uiState.value.currentMonth, force = true)
-    }
-
     private fun subscribeMonth(month: YearMonth, force: Boolean = false) {
         val target = coerceMonth(month)
         if (!force && observingMonth == target) {

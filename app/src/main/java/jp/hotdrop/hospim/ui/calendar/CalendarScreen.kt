@@ -35,7 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -116,23 +118,36 @@ private fun CalendarContents(
     val firstDayOfWeek = remember { getFirstDayOfWeek() }
     val daysOfWeek = remember(firstDayOfWeek) { daysOfWeek(firstDayOfWeek) }
 
+    val initialVisibleMonth = remember(uiState.calendarStartMonth, uiState.calendarEndMonth) {
+        uiState.currentMonth
+    }
+
     val calendarState = rememberCalendarState(
         startMonth = uiState.calendarStartMonth,
         endMonth = uiState.calendarEndMonth,
-        firstVisibleMonth = uiState.currentMonth,
+        firstVisibleMonth = initialVisibleMonth,
         firstDayOfWeek = firstDayOfWeek
     )
 
-    LaunchedEffect(uiState.currentMonth) {
-        if (calendarState.firstVisibleMonth.yearMonth != uiState.currentMonth) {
-            calendarState.scrollToMonth(uiState.currentMonth)
-        }
-    }
+    var pendingScrollMonth by remember { mutableStateOf<YearMonth?>(null) }
 
     LaunchedEffect(calendarState) {
         snapshotFlow { calendarState.firstVisibleMonth.yearMonth }
             .distinctUntilChanged()
             .collect(onMonthChanged)
+    }
+
+    LaunchedEffect(uiState.currentMonth) {
+        val visibleMonth = calendarState.firstVisibleMonth.yearMonth
+        if (pendingScrollMonth == null && visibleMonth != uiState.currentMonth) {
+            pendingScrollMonth = uiState.currentMonth
+        }
+    }
+
+    LaunchedEffect(pendingScrollMonth) {
+        val target = pendingScrollMonth ?: return@LaunchedEffect
+        calendarState.animateScrollToMonth(target)
+        pendingScrollMonth = null
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -144,8 +159,20 @@ private fun CalendarContents(
                 currentMonth = uiState.currentMonth,
                 canNavigatePrevious = uiState.currentMonth > uiState.calendarStartMonth,
                 canNavigateNext = uiState.currentMonth < uiState.calendarEndMonth,
-                onClickPrevious = { onMonthChanged(uiState.currentMonth.minusMonths(1)) },
-                onClickNext = { onMonthChanged(uiState.currentMonth.plusMonths(1)) }
+                onClickPrevious = {
+                    if (uiState.currentMonth > uiState.calendarStartMonth) {
+                        val target = uiState.currentMonth.minusMonths(1)
+                        pendingScrollMonth = target
+                        onMonthChanged(target)
+                    }
+                },
+                onClickNext = {
+                    if (uiState.currentMonth < uiState.calendarEndMonth) {
+                        val target = uiState.currentMonth.plusMonths(1)
+                        pendingScrollMonth = target
+                        onMonthChanged(target)
+                    }
+                }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -166,7 +193,13 @@ private fun CalendarContents(
                                 day = day,
                                 record = record,
                                 isSelected = day.date == uiState.selectedDate,
-                                onClick = onDayClick
+                                onClick = { date ->
+                                    val monthOfDate = YearMonth.from(date)
+                                    if (monthOfDate != uiState.currentMonth) {
+                                        pendingScrollMonth = monthOfDate
+                                    }
+                                    onDayClick(date)
+                                }
                             )
                         }
                     )

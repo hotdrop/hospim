@@ -240,10 +240,10 @@ private fun MilestoneScreenPreview() {
             year = 2025,
             entries = listOf(
                 MilestoneDayEntry(
-                    id = "day-2025-09-12",
-                    date = LocalDate.of(2025, 9, 12),
+                    id = "day-2025-09-07",
+                    date = LocalDate.of(2025, 9, 7),
                     hospitalMemo = "サンプル病院",
-                    note = "ここにnoteの内容を表示する。改行や折り返しで全文表示すること"
+                    note = null
                 ),
                 MilestoneDayEntry(
                     id = "day-2025-09-10",
@@ -252,11 +252,11 @@ private fun MilestoneScreenPreview() {
                     note = "この日は出来事があった"
                 ),
                 MilestoneDayEntry(
-                    id = "day-2025-09-07",
-                    date = LocalDate.of(2025, 9, 7),
+                    id = "day-2025-09-12",
+                    date = LocalDate.of(2025, 9, 12),
                     hospitalMemo = "サンプル病院",
-                    note = null
-                )
+                    note = "ここにnoteの内容を表示する。改行や折り返しで全文表示すること"
+                ),
             )
         )
     )

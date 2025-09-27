@@ -8,12 +8,10 @@ import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.update
 
 @HiltViewModel
 class MilestoneViewModel @Inject constructor(
@@ -43,7 +41,7 @@ class MilestoneViewModel @Inject constructor(
     private fun buildSuccessStatus(records: List<DailyRecord>): MilestoneContentStatus {
         val sortedEntries = records
             .mapNotNull(::mapToEntry)
-            .sortedByDescending { it.date }
+            .sortedBy { it.date }
 
         if (sortedEntries.isEmpty()) {
             return MilestoneContentStatus.Empty
@@ -52,7 +50,7 @@ class MilestoneViewModel @Inject constructor(
         val groups = sortedEntries
             .groupBy { it.date.year }
             .entries
-            .sortedByDescending { it.key }
+            .sortedBy { it.key }
             .map { (year, entries) ->
                 MilestoneYearGroup(
                     year = year,

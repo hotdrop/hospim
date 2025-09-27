@@ -56,11 +56,6 @@ class GraphViewModel @Inject constructor(
         }
     }
 
-    fun retry() {
-        subscribeRange(_uiState.value.selectedRange, force = true)
-        loadMedicines()
-    }
-
     private fun subscribeRange(range: GraphRange, force: Boolean = false) {
         if (!force && range == _uiState.value.selectedRange && observeJob != null) {
             return
@@ -84,7 +79,17 @@ class GraphViewModel @Inject constructor(
                 .collect { result ->
                     when (result) {
                         is AppResult.Success -> handleRecordsSuccess(window, result.value)
-                        is AppResult.Failure -> handleRecordsFailure(result.error)
+                        is AppResult.Failure -> {
+                            latestRecords = emptyList()
+                            _uiState.update { state ->
+                                state.copy(
+                                    isLoading = false,
+                                    errorMessage = result.error.message,
+                                    chartData = null,
+                                    isEmpty = false
+                                )
+                            }
+                        }
                     }
                 }
         }
@@ -108,19 +113,6 @@ class GraphViewModel @Inject constructor(
                 distributionData = distributionData,
                 isEmpty = chartData == null && distributionData?.hasData != true,
                 selectedTab = nextTab
-            )
-        }
-    }
-
-    private fun handleRecordsFailure(error: Throwable) {
-        val message = error.message ?: DEFAULT_ERROR_MESSAGE
-        latestRecords = emptyList()
-        _uiState.update { state ->
-            state.copy(
-                isLoading = false,
-                errorMessage = message,
-                chartData = null,
-                isEmpty = false
             )
         }
     }
@@ -166,7 +158,7 @@ class GraphViewModel @Inject constructor(
         val recordMap = records.associateBy { it.date }
 
         val sleepHours = mutableListOf<Float?>()
-        val medicationMarkers = mutableListOf<MedicationMarkerUiState>()
+        val medicationMarkers = mutableListOf<Boolean>()
 
         var maxSleepHours = 0f
 
@@ -183,13 +175,7 @@ class GraphViewModel @Inject constructor(
                 maxSleepHours = hours
             }
 
-            val medicationIds = record?.medications.orEmpty()
-            val hasSleepMedicine = medicationIds.any(::isSleepMedicine)
-            val hasOtherMedicine = medicationIds.any { id -> !isSleepMedicine(id) }
-            medicationMarkers += MedicationMarkerUiState(
-                hasSleepMedicine = hasSleepMedicine,
-                hasOtherMedicine = hasOtherMedicine
-            )
+            medicationMarkers.add(record?.takeSleepingPill ?: false)
         }
 
         val movingAverage = sleepHours.mapIndexed { index, value ->
@@ -206,7 +192,7 @@ class GraphViewModel @Inject constructor(
         maxSleepHours = maxOf(maxSleepHours, maxAverage, MIN_DISPLAY_MAX_HOURS)
 
         val hasSleepData = sleepHours.any { it != null }
-        val hasMedicationData = medicationMarkers.any { it.hasSleepMedicine || it.hasOtherMedicine }
+        val hasMedicationData = medicationMarkers.any()
 
         if (!hasSleepData && !hasMedicationData) {
             return null
@@ -302,22 +288,6 @@ class GraphViewModel @Inject constructor(
         }
     }
 
-    private fun isSleepMedicine(id: Int): Boolean {
-        val name = medicinesById[id]?.name ?: return false
-        return name.contains(SLEEP_KEYWORD, ignoreCase = true)
-    }
-
-    override fun onUnhandledException(t: Throwable) {
-        super.onUnhandledException(t)
-        val message = t.message ?: DEFAULT_ERROR_MESSAGE
-        _uiState.update { state ->
-            state.copy(
-                isLoading = false,
-                errorMessage = message
-            )
-        }
-    }
-
     companion object {
         private const val MOVING_AVERAGE_DAYS = 7
         private const val MIN_DISPLAY_MAX_HOURS = 6f
@@ -325,8 +295,6 @@ class GraphViewModel @Inject constructor(
         private const val HOURS_PER_DAY = 24
         private const val SLOT_MINUTES = 60
         private const val MINUTES_PER_DAY = HOURS_PER_DAY * SLOT_MINUTES
-        private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
-        private const val SLEEP_KEYWORD = "睡眠"
     }
 }
 
@@ -346,18 +314,12 @@ data class GraphChartUiState(
     val dates: List<LocalDate>,
     val sleepHours: List<Float?>,
     val movingAverageHours: List<Float?>,
-    val medicationMarkers: List<MedicationMarkerUiState>,
+    val medicationMarkers: List<Boolean>,
     val hasSleepData: Boolean,
     val hasMedicationData: Boolean,
     val maxSleepHours: Float,
     val averageSleepHours: Float?,
     val averageWindowDays: Int
-)
-
-@Immutable
-data class MedicationMarkerUiState(
-    val hasSleepMedicine: Boolean,
-    val hasOtherMedicine: Boolean
 )
 
 @Immutable

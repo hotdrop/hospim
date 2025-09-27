@@ -69,6 +69,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import jp.hotdrop.hospim.R
+import jp.hotdrop.hospim.ui.theme.AppDeepGreen
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,8 +90,7 @@ fun GraphScreen(
         GraphContent(
             uiState = uiState,
             onRangeSelected = viewModel::onRangeSelected,
-            onChartTabSelected = viewModel::onChartTabSelected,
-            onRetry = viewModel::retry
+            onChartTabSelected = viewModel::onChartTabSelected
         )
     }
 }
@@ -100,7 +100,6 @@ private fun GraphContent(
     uiState: GraphUiState,
     onRangeSelected: (GraphRange) -> Unit,
     onChartTabSelected: (GraphDisplayTab) -> Unit,
-    onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -132,11 +131,7 @@ private fun GraphContent(
 
         when {
             uiState.isLoading -> GraphLoading(modifier = Modifier.fillMaxWidth())
-            uiState.errorMessage != null -> GraphError(
-                message = uiState.errorMessage,
-                onRetry = onRetry,
-                modifier = Modifier.fillMaxWidth()
-            )
+            uiState.errorMessage != null -> Text(uiState.errorMessage)
             uiState.isEmpty -> GraphEmpty(modifier = Modifier.fillMaxWidth())
             else -> GraphChartSection(
                 chartData = chartData,
@@ -276,7 +271,7 @@ private fun DailySleepSection(
                     range = range,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(CHART_HEIGHT)
+                        .height(320.dp)
                 )
 
                 GraphLegend(chartData = chartData)
@@ -290,68 +285,9 @@ private fun SleepDistributionSection(
     data: SleepDistributionUiState,
     modifier: Modifier = Modifier
 ) {
-    val totalHours = data.totalMinutes.toFloat() / MINUTES_PER_HOUR
-    val averageHoursPerDay = if (data.dayCount > 0) {
-        data.totalMinutes.toFloat() / data.dayCount / MINUTES_PER_HOUR
-    } else {
-        0f
-    }
-
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(
-            text = stringResource(
-                id = R.string.graph_distribution_total_summary,
-                data.dayCount,
-                formatHours(totalHours)
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Text(
-            text = stringResource(
-                id = R.string.graph_distribution_average_summary,
-                formatHours(averageHoursPerDay)
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                SleepDistributionChart(
-                    data = data,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(DISTRIBUTION_CHART_HEIGHT)
-                )
-
-                SleepDistributionLegend()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SleepDistributionLegend(modifier: Modifier = Modifier) {
-    LegendItem(
-        indicator = {
-            Box(
-                modifier = Modifier
-                    .size(width = 26.dp, height = 12.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-            )
-        },
-        label = stringResource(R.string.graph_distribution_bar_label),
+    // TODO ここに時間帯別の合計睡眠時間を表示していたがそんなものは必要ない。ほしいものを理解していなかった
+    GraphUnavailableMessage(
+        text = "時間帯別の睡眠時間を表示する？",
         modifier = modifier
     )
 }
@@ -382,94 +318,19 @@ private fun GraphUnavailableMessage(
 }
 
 @Composable
-private fun SleepDistributionChart(
-    data: SleepDistributionUiState,
-    modifier: Modifier = Modifier
-) {
-    val barColor = MaterialTheme.colorScheme.primary
-    val modelProducer = remember { CartesianChartModelProducer() }
-
-    val maxHours = maxOf(
-        data.maxSlotMinutes.toFloat() / MINUTES_PER_HOUR,
-        DISTRIBUTION_MIN_CHART_MAX_HOURS
-    )
-
-    val columnComponent = rememberLineComponent(
-        fill = fill(barColor),
-        thickness = DISTRIBUTION_COLUMN_WIDTH
-    )
-    val columnLayer = rememberColumnCartesianLayer(
-        columnProvider = ColumnCartesianLayer.ColumnProvider.series(columnComponent),
-        rangeProvider = CartesianLayerRangeProvider.fixed(
-            minY = 0.0,
-            maxY = maxHours.toDouble()
-        )
-    )
-
-    val verticalAxisFormatter = remember {
-        CartesianValueFormatter { _, value, _ ->
-            formatAxisHours(value)
-        }
-    }
-
-    val bottomAxisFormatter = remember(data.slots) {
-        CartesianValueFormatter { _, value, _ ->
-            val index = value.toInt().coerceIn(data.slots.indices)
-            val hour = data.slots[index].hour
-            formatHourLabel(hour)
-        }
-    }
-
-    val chart = rememberCartesianChart(
-        columnLayer,
-        startAxis = VerticalAxis.rememberStart(
-            valueFormatter = verticalAxisFormatter,
-            itemPlacer = VerticalAxis.ItemPlacer.step(step = { DISTRIBUTION_VERTICAL_AXIS_STEP.toDouble() })
-        ),
-        bottomAxis = HorizontalAxis.rememberBottom(
-            valueFormatter = bottomAxisFormatter,
-            itemPlacer = HorizontalAxis.ItemPlacer.aligned(
-                spacing = { DISTRIBUTION_BOTTOM_AXIS_LABEL_STEP }
-            )
-        )
-    )
-
-    LaunchedEffect(data) {
-        withContext(Dispatchers.Default) {
-            modelProducer.runTransaction {
-                val hours = data.slots.map { it.hour }
-                val values = data.slots.map { slot -> slot.totalMinutes.toFloat() / MINUTES_PER_HOUR }
-                columnSeries {
-                    series(hours, values)
-                }
-            }
-        }
-    }
-
-    CartesianChartHost(
-        chart = chart,
-        modelProducer = modelProducer,
-        scrollState = rememberVicoScrollState(),
-        modifier = modifier
-    )
-}
-
-@Composable
 private fun SleepChart(
     chartData: GraphChartUiState,
     range: GraphRange,
     modifier: Modifier = Modifier
 ) {
-    val barColor = MaterialTheme.colorScheme.primary
-    val averageColor = MaterialTheme.colorScheme.secondary
-    val sleepMarkerColor = SleepMarkerColor
-    val otherMarkerColor = OtherMarkerColor
+//    val barColor = MaterialTheme.colorScheme.primary
+//    val averageColor = MaterialTheme.colorScheme.secondary
 
     val modelProducer = remember { CartesianChartModelProducer() }
 
     val columnComponent = rememberLineComponent(
-        fill = fill(barColor),
-        thickness = COLUMN_WIDTH
+        fill = fill(MaterialTheme.colorScheme.primary),
+        thickness = 20.dp
     )
     val columnLayer = rememberColumnCartesianLayer(
         columnProvider = ColumnCartesianLayer.ColumnProvider.series(columnComponent),
@@ -482,7 +343,7 @@ private fun SleepChart(
     val averageLine = rememberLineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
             LineCartesianLayer.rememberLine(
-                fill = LineCartesianLayer.LineFill.single(fill(averageColor)),
+                fill = LineCartesianLayer.LineFill.single(fill(MaterialTheme.colorScheme.secondary)),
                 stroke = LineCartesianLayer.LineStroke.continuous(thickness = 3.dp),
                 pointProvider = null
             )
@@ -493,8 +354,7 @@ private fun SleepChart(
         )
     )
 
-    val sleepPoint = rememberShapeComponent(fill = fill(sleepMarkerColor))
-    val otherPoint = rememberShapeComponent(fill = fill(otherMarkerColor))
+    val sleepPoint = rememberShapeComponent(fill = fill(AppDeepGreen))
     val markerLines = rememberLineCartesianLayer(
         lineProvider = LineCartesianLayer.LineProvider.series(
             LineCartesianLayer.rememberLine(
@@ -504,13 +364,6 @@ private fun SleepChart(
                     LineCartesianLayer.point(component = sleepPoint, size = 12.dp)
                 )
             ),
-            LineCartesianLayer.rememberLine(
-                fill = LineCartesianLayer.LineFill.single(fill(Color.Transparent)),
-                stroke = LineCartesianLayer.LineStroke.continuous(thickness = 0.dp),
-                pointProvider = LineCartesianLayer.PointProvider.single(
-                    LineCartesianLayer.point(component = otherPoint, size = 12.dp)
-                )
-            )
         ),
         rangeProvider = CartesianLayerRangeProvider.fixed(
             minY = 0.0,
@@ -537,7 +390,7 @@ private fun SleepChart(
         markerLines,
         startAxis = VerticalAxis.rememberStart(
             valueFormatter = verticalAxisFormatter,
-            itemPlacer = VerticalAxis.ItemPlacer.step(step = { VERTICAL_AXIS_STEP.toDouble() })
+            itemPlacer = VerticalAxis.ItemPlacer.step(step = { 2.toDouble() })
         ),
         bottomAxis = HorizontalAxis.rememberBottom(
             valueFormatter = bottomAxisFormatter,
@@ -574,26 +427,19 @@ private fun SleepChart(
                     }
                 }
 
-                val sleepMedicationEntries = chartData.medicationMarkers.mapIndexedNotNull { index, marker ->
-                    if (marker.hasSleepMedicine) index to SLEEP_MARKER_LEVEL else null
+                val sleepMedicationEntries = chartData.medicationMarkers.mapIndexedNotNull { index, takeSleepingPill ->
+                    if (takeSleepingPill) {
+                        index to 0.8f
+                    } else {
+                        null
+                    }
                 }
-                val otherMedicationEntries = chartData.medicationMarkers.mapIndexedNotNull { index, marker ->
-                    if (marker.hasOtherMedicine) index to OTHER_MARKER_LEVEL else null
-                }
-                if (sleepMedicationEntries.isNotEmpty() || otherMedicationEntries.isNotEmpty()) {
+                if (sleepMedicationEntries.isNotEmpty()) {
                     lineSeries {
-                        if (sleepMedicationEntries.isNotEmpty()) {
-                            series(
-                                sleepMedicationEntries.map { it.first },
-                                sleepMedicationEntries.map { it.second }
-                            )
-                        }
-                        if (otherMedicationEntries.isNotEmpty()) {
-                            series(
-                                otherMedicationEntries.map { it.first },
-                                otherMedicationEntries.map { it.second }
-                            )
-                        }
+                        series(
+                            sleepMedicationEntries.map { it.first },
+                            sleepMedicationEntries.map { it.second }
+                        )
                     }
                 }
             }
@@ -656,31 +502,17 @@ private fun GraphLegend(
                 )
             }
 
-            if (chartData.medicationMarkers.any { it.hasSleepMedicine }) {
+            if (chartData.medicationMarkers.any()) {
                 LegendItem(
                     indicator = {
                         Box(
                             modifier = Modifier
                                 .size(12.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(SleepMarkerColor)
+                                .background(AppDeepGreen)
                         )
                     },
                     label = stringResource(R.string.graph_sleep_medication_label)
-                )
-            }
-
-            if (chartData.medicationMarkers.any { it.hasOtherMedicine }) {
-                LegendItem(
-                    indicator = {
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(OtherMarkerColor)
-                        )
-                    },
-                    label = stringResource(R.string.graph_other_medication_label)
                 )
             }
         }
@@ -725,33 +557,6 @@ private fun GraphLoading(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun GraphError(
-    message: String,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.graph_error_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.error
-        )
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedButton(onClick = onRetry) {
-            Text(text = stringResource(R.string.graph_retry))
-        }
-    }
-}
-
-@Composable
 private fun GraphEmpty(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
@@ -772,17 +577,14 @@ private fun GraphEmpty(modifier: Modifier = Modifier) {
 }
 
 private fun formatHours(value: Float): String {
-    return String.format(Locale.getDefault(), HOURS_FORMAT_PATTERN, value)
+    return String.format(Locale.getDefault(), "%.1f", value)
 }
 
 private fun formatAxisHours(value: Double): String {
-    val numeric = String.format(Locale.getDefault(), HOURS_FORMAT_PATTERN, value)
+    val numeric = String.format(Locale.getDefault(), "%.1f", value)
     return "${numeric}h"
 }
 
-private fun formatHourLabel(hour: Int): String {
-    return String.format(Locale.getDefault(), "%02d:00", (hour % 24 + 24) % 24)
-}
 private val axisDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("M/d")
 
 @Preview(showBackground = true)
@@ -793,7 +595,6 @@ private fun GraphScreenPreview() {
             uiState = previewUiState(),
             onRangeSelected = {},
             onChartTabSelected = {},
-            onRetry = {}
         )
     }
 }
@@ -817,18 +618,13 @@ private fun previewUiState(): GraphUiState {
             samples.average().toFloat()
         }
     }
-    val markers = dates.mapIndexed { index, _ ->
-        MedicationMarkerUiState(
-            hasSleepMedicine = index % 6 == 0,
-            hasOtherMedicine = index % 4 == 0 && index % 6 != 0
-        )
-    }
+    val markers = dates.mapIndexed { index, _ -> index % 6 == 0 }
     val averageSleep = sleepHours.filterNotNull().average().toFloat()
     val maxSleep = maxOf(
         sleepHours.filterNotNull().maxOrNull() ?: 0f,
         movingAverage.filterNotNull().maxOrNull() ?: 0f,
-        MIN_CHART_MAX_FOR_PREVIEW
-    ) + CHART_TOP_PADDING_HOURS
+        6f
+    ) + 1f
 
     val chartData = GraphChartUiState(
         dates = dates,
@@ -836,7 +632,7 @@ private fun previewUiState(): GraphUiState {
         movingAverageHours = movingAverage,
         medicationMarkers = markers,
         hasSleepData = sleepHours.any { it != null },
-        hasMedicationData = markers.any { it.hasSleepMedicine || it.hasOtherMedicine },
+        hasMedicationData = markers.any(),
         maxSleepHours = maxSleep,
         averageSleepHours = averageSleep,
         averageWindowDays = 7
@@ -874,20 +670,3 @@ private fun previewUiState(): GraphUiState {
         isEmpty = false
     )
 }
-
-private const val HOURS_FORMAT_PATTERN = "%.1f"
-private const val CHART_TOP_PADDING_HOURS = 1f
-private const val MIN_CHART_MAX_FOR_PREVIEW = 6f
-private val CHART_HEIGHT: Dp = 320.dp
-private val COLUMN_WIDTH: Dp = 20.dp
-private const val VERTICAL_AXIS_STEP = 2f
-private const val SLEEP_MARKER_LEVEL = 0.8f
-private const val OTHER_MARKER_LEVEL = 1.4f
-private val SleepMarkerColor = Color(0xFF2E7D32)
-private val OtherMarkerColor = Color(0xFFF57C00)
-private const val MINUTES_PER_HOUR = 60f
-private const val DISTRIBUTION_VERTICAL_AXIS_STEP = 0.5f
-private const val DISTRIBUTION_MIN_CHART_MAX_HOURS = 1f
-private const val DISTRIBUTION_BOTTOM_AXIS_LABEL_STEP = 3
-private val DISTRIBUTION_CHART_HEIGHT: Dp = 280.dp
-private val DISTRIBUTION_COLUMN_WIDTH: Dp = 20.dp

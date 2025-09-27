@@ -12,7 +12,7 @@
     <!-- カレンダー画面 -->
     <string name="calendar_not_register_record">この日の記録はまだありません。</string>
     <string name="calendar_indicator_hospital_memo">病院メモあり</string>
-    <string name="calendar_indicator_has_record">日々の記録が登録済み</string>
+    <string name="calendar_indicator_has_sleeping_pill">睡眠薬を服用した</string>
     <string name="calendar_indicator_bath">入浴済み</string>
 
     <!-- 日々の記録画面 -->
@@ -31,6 +31,7 @@
     <string name="daily_record_hospital_title">病院</string>
     <string name="daily_record_hospital_label">病院名を入力してください</string>
     <string name="daily_record_take_a_bath_label">入浴した</string>
+    <string name="daily_record_take_sleeping_pill_label">睡眠薬を飲んだ</string>
     <string name="daily_record_save_button">保存する</string>
     <string name="daily_record_retry">再試行</string>
     <string name="daily_record_dialog_save">保存</string>

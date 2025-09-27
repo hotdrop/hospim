@@ -154,7 +154,7 @@ private fun MainNavHost(
         }
         composable(
             route = DailyRecordRoutePattern,
-            arguments = listOf(navArgument(DailyRecordNavArgs.Date) { type = NavType.StringType })
+            arguments = listOf(navArgument(DailyRecordNavArgs.NAV_ARGS_DATE) { type = NavType.StringType })
         ) {
             DailyRecordScreen(
                 onNavigateUp = { navController.popBackStack() },
@@ -169,4 +169,4 @@ private fun MainNavHost(
 private const val MedicineRoute = "setting/medicine"
 private const val MEDICINE_UPDATED_RESULT_KEY = "medicineUpdated"
 private const val DailyRecordRoute = "dailyRecord"
-private const val DailyRecordRoutePattern = "$DailyRecordRoute/{${DailyRecordNavArgs.Date}}"
+private const val DailyRecordRoutePattern = "$DailyRecordRoute/{${DailyRecordNavArgs.NAV_ARGS_DATE}}"

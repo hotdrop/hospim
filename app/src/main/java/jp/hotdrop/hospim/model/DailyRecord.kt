@@ -9,6 +9,7 @@ data class DailyRecord(
     val date: LocalDate,
     val sleepSessions: List<SleepSession>,
     val medications: List<Int>,
+    val takeSleepingPill: Boolean,
     val takeABath: Boolean,
     val hospitalMemo: String?,
     val note: String?,

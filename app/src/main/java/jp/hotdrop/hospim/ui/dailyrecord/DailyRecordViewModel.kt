@@ -32,7 +32,7 @@ class DailyRecordViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : BaseViewModel() {
 
-    private val targetDate: LocalDate = savedStateHandle.get<String>(DailyRecordNavArgs.Date)?.let {
+    private val targetDate: LocalDate = savedStateHandle.get<String>(DailyRecordNavArgs.NAV_ARGS_DATE)?.let {
         runCatching { LocalDate.parse(it) }.getOrNull()
     } ?: LocalDate.now()
 
@@ -149,27 +149,23 @@ class DailyRecordViewModel @Inject constructor(
     }
 
     fun onNoteChange(value: String) {
-        _uiState.update { state ->
-            state.copy(note = value)
-        }
+        _uiState.update { it.copy(note = value) }
     }
 
     fun onChangeHospitalMemo(value: String) {
-        _uiState.update { state ->
-            state.copy(hospitalMemo = value)
-        }
+        _uiState.update { it.copy(hospitalMemo = value) }
+    }
+
+    fun onTakeSleepingPill(value: Boolean) {
+        _uiState.update { it.copy(takeSleepingPill = value) }
     }
 
     fun onTakeABathChange(value: Boolean) {
-        _uiState.update { state ->
-            state.copy(takeABath = value)
-        }
+        _uiState.update { it.copy(takeABath = value) }
     }
 
     fun onToggleInactiveMedicines() {
-        _uiState.update { state ->
-            state.copy(showInactiveMedicines = !state.showInactiveMedicines)
-        }
+        _uiState.update { it.copy(showInactiveMedicines = !it.showInactiveMedicines) }
     }
 
     fun onMedicationClick(medicineId: Int) {
@@ -183,47 +179,35 @@ class DailyRecordViewModel @Inject constructor(
         }
     }
 
-
     fun onSaveClick() {
         val currentState = _uiState.value
         if (currentState.isSaving) {
             return
         }
 
-        val sleepSessions = try {
-            currentState.sleepSessions.mapNotNull { it.toSleepSessionOrNull() }
-        } catch (error: IllegalArgumentException) {
-            val message = error.message ?: SLEEP_INPUT_ERROR_MESSAGE
-            launch {
-                _uiEvent.emit(DailyRecordEvent.ShowMessage(message))
-            }
-            return
-        }
-
-        val note = currentState.note.trim().ifBlank { null }
-        val selectedMedicines = currentState.selectedMedicationIds.sorted()
-
-        val now = Instant.now()
-        val baseRecord = originalRecord
-        val record = try {
-            DailyRecord(
+        try {
+            val now = Instant.now()
+            val record = DailyRecord(
                 date = currentState.date,
-                sleepSessions = sleepSessions,
-                medications = selectedMedicines,
+                sleepSessions = currentState.sleepSessions.mapNotNull { toSleepSessionOrNull(it) },
+                medications = currentState.selectedMedicationIds.sorted(),
+                takeSleepingPill = currentState.takeSleepingPill,
                 takeABath = currentState.takeABath,
                 hospitalMemo = currentState.hospitalMemo,
-                note = note,
-                createdAt = baseRecord?.createdAt ?: now,
+                note = currentState.note.trim().ifBlank { null },
+                createdAt = originalRecord?.createdAt ?: now,
                 updatedAt = now
             )
+            onSaveRecord(record)
         } catch (error: IllegalArgumentException) {
-            val message = error.message ?: SLEEP_INPUT_ERROR_MESSAGE
             launch {
-                _uiEvent.emit(DailyRecordEvent.ShowMessage(message))
+                _uiEvent.emit(DailyRecordEvent.ShowMessage(error.message))
             }
             return
         }
+    }
 
+    private fun onSaveRecord(record: DailyRecord) {
         launch {
             _uiState.update { it.copy(isSaving = true) }
             when (val result = dispatcherIO { dailyRecordUseCase.save(record) }) {
@@ -235,9 +219,8 @@ class DailyRecordViewModel @Inject constructor(
                 }
 
                 is AppCompletable.Failure -> {
-                    val message = result.error.message ?: DEFAULT_ERROR_MESSAGE
                     _uiState.update { it.copy(isSaving = false) }
-                    _uiEvent.emit(DailyRecordEvent.ShowMessage(message))
+                    _uiEvent.emit(DailyRecordEvent.ShowMessage(result.error.message))
                 }
             }
         }
@@ -258,7 +241,11 @@ class DailyRecordViewModel @Inject constructor(
                 .collect { result ->
                     when (result) {
                         is AppResult.Success -> handleRecordSuccess(result.value)
-                        is AppResult.Failure -> handleRecordFailure(result.error)
+                        is AppResult.Failure -> {
+                            _uiState.update {
+                                it.copy(isLoading = false, errorMessage = result.error.message)
+                            }
+                        }
                     }
                 }
         }
@@ -266,36 +253,20 @@ class DailyRecordViewModel @Inject constructor(
 
     private fun handleRecordSuccess(record: DailyRecord?) {
         originalRecord = record
-        if (!hasInitializedForm) {
-            hasInitializedForm = true
-            populateForm(record)
-        } else {
-            _uiState.update { state ->
-                state.copy(isLoading = false, errorMessage = null)
-            }
+        if (hasInitializedForm) {
+            _uiState.update { it.copy(isLoading = false, errorMessage = null) }
+            return
         }
-    }
 
-    private fun handleRecordFailure(error: Throwable) {
-        val message = error.message ?: DEFAULT_ERROR_MESSAGE
-        _uiState.update { state ->
-            state.copy(isLoading = false, errorMessage = message)
-        }
-    }
-
-    private fun populateForm(record: DailyRecord?) {
-        val selectedMedicines = record?.medications?.toSet() ?: emptySet()
-        val sessionInputs = record?.sleepSessions
-            ?.map { session ->
-                newSleepSessionInput(
-                    startHour = session.start.hour.toString(),
-                    startMinute = session.start.minute.toString(),
-                    endHour = session.end.hour.toString(),
-                    endMinute = session.end.minute.toString()
-                )
-            }
-            ?.takeIf { it.isNotEmpty() }
-            ?: listOf(newSleepSessionInput())
+        hasInitializedForm = true
+        val sessionInputs = record?.sleepSessions?.map { session ->
+            newSleepSessionInput(
+                startHour = session.start.hour.toString(),
+                startMinute = session.start.minute.toString(),
+                endHour = session.end.hour.toString(),
+                endMinute = session.end.minute.toString()
+            )
+        }?.takeIf { it.isNotEmpty() } ?: listOf(newSleepSessionInput())
 
         _uiState.update { state ->
             state.copy(
@@ -303,9 +274,10 @@ class DailyRecordViewModel @Inject constructor(
                 errorMessage = null,
                 sleepSessions = sessionInputs,
                 note = record?.note.orEmpty(),
-                selectedMedicationIds = selectedMedicines,
+                selectedMedicationIds = record?.medications?.toSet() ?: emptySet(),
                 hospitalMemo = record?.hospitalMemo,
-                takeABath = record?.takeABath ?: false
+                takeABath = record?.takeABath ?: false,
+                takeSleepingPill = record?.takeSleepingPill ?: false
             )
         }
     }
@@ -315,7 +287,7 @@ class DailyRecordViewModel @Inject constructor(
             when (val result = dispatcherIO { medicineUseCase.findAll() }) {
                 is AppResult.Success -> updateMedicines(result.value)
                 is AppResult.Failure -> {
-                    _uiEvent.emit(DailyRecordEvent.ShowMessage(result.error.message ?: DEFAULT_ERROR_MESSAGE))
+                    _uiEvent.emit(DailyRecordEvent.ShowMessage(result.error.message))
                     _uiState.update { state -> state.copy(medicines = emptyList()) }
                 }
             }
@@ -339,38 +311,28 @@ class DailyRecordViewModel @Inject constructor(
         }
     }
 
-    private fun SleepSessionInputUiState.toSleepSessionOrNull(): SleepSession? {
-        if (startHour.isBlank() && startMinute.isBlank() && endHour.isBlank() && endMinute.isBlank()) {
+    private fun toSleepSessionOrNull(session: SleepSessionInputUiState): SleepSession? {
+        val startHourValue = session.startHour.toIntOrNull()
+        val startMinuteValue = session.startMinute.toIntOrNull()
+        val endHourValue = session.endHour.toIntOrNull()
+        val endMinuteValue = session.endMinute.toIntOrNull()
+
+        if (session.startHour.isBlank() && session.startMinute.isBlank() && session.endHour.isBlank() && session.endMinute.isBlank()) {
             return null
         }
-
-        val startHourValue = startHour.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
-        val startMinuteValue = startMinute.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
-        val endHourValue = endHour.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
-        val endMinuteValue = endMinute.toIntOrNull() ?: throw IllegalArgumentException(SLEEP_INPUT_ERROR_MESSAGE)
+        if (startHourValue == null || startMinuteValue == null || endHourValue == null || endMinuteValue == null) {
+            return null
+        }
 
         val startTime = SleepTime(startHourValue, startMinuteValue)
         val endTime = SleepTime(endHourValue, endMinuteValue)
         val session = SleepSession(start = startTime, end = endTime)
-        require(session.durationMinutes > 0) { SLEEP_INPUT_ERROR_MESSAGE }
-        return session
-    }
 
-    override fun onUnhandledException(t: Throwable) {
-        super.onUnhandledException(t)
-        val message = t.message ?: DEFAULT_ERROR_MESSAGE
-        _uiState.update { state ->
-            state.copy(isLoading = false, isSaving = false, errorMessage = message)
-        }
-        launch {
-            _uiEvent.emit(DailyRecordEvent.ShowMessage(message))
-        }
+        return session
     }
 
     companion object {
         private const val TIME_INPUT_MAX_LENGTH = 2
-        private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
-        private const val SLEEP_INPUT_ERROR_MESSAGE = "睡眠時間の入力内容を確認してください"
     }
 }
 
@@ -386,7 +348,8 @@ data class DailyRecordUiState(
     val selectedMedicationIds: Set<Int> = emptySet(),
     val showInactiveMedicines: Boolean = false,
     val hospitalMemo: String? = null,
-    val takeABath: Boolean = false
+    val takeABath: Boolean = false,
+    val takeSleepingPill: Boolean = false
 )
 
 @Immutable
@@ -406,10 +369,10 @@ data class MedicineChipUiState(
 )
 
 sealed interface DailyRecordEvent {
-    data class ShowMessage(val message: String) : DailyRecordEvent
+    data class ShowMessage(val message: String?) : DailyRecordEvent
     data class SaveSuccess(val date: LocalDate) : DailyRecordEvent
 }
 
 object DailyRecordNavArgs {
-    const val Date = "date"
+    const val NAV_ARGS_DATE = "date"
 }

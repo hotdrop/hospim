@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -65,6 +64,7 @@ import jp.hotdrop.hospim.model.SleepTime
 import jp.hotdrop.hospim.ui.theme.AppBlue
 import jp.hotdrop.hospim.ui.theme.AppGreen
 import jp.hotdrop.hospim.ui.theme.AppPink
+import jp.hotdrop.hospim.ui.theme.AppPurple
 import jp.hotdrop.hospim.ui.theme.CalendarSelectColor
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 import java.time.DayOfWeek
@@ -287,13 +287,14 @@ private fun CalendarDayCell(
     modifier: Modifier = Modifier
 ) {
     val hasHospital = record?.haveHospitalMemo() ?: false
-    val hasCheck = record != null // TODO ここは睡眠にする
+    val hasSleepingPill = record?.takeSleepingPill ?: false
     val hasBath = record?.takeABath ?: false
-    val shouldShowIndicators = hasHospital || hasCheck || hasBath
+    val shouldShowIndicators = hasHospital || hasSleepingPill || hasBath
 
     val dayTextColor = when {
         isSelected -> MaterialTheme.colorScheme.onPrimary
         day.position != DayPosition.MonthDate -> MaterialTheme.colorScheme.outline
+        record != null -> AppBlue
         else -> MaterialTheme.colorScheme.onSurface
     }
 
@@ -330,7 +331,7 @@ private fun CalendarDayCell(
         if (shouldShowIndicators && day.position == DayPosition.MonthDate) {
             CalendarIndicators(
                 hasHospital = hasHospital,
-                hasCheck = hasCheck,  // TODO ここは睡眠にする
+                hasSleepingPill = hasSleepingPill,
                 hasBath = hasBath,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -343,7 +344,7 @@ private fun CalendarDayCell(
 @Composable
 private fun CalendarIndicators(
     hasHospital: Boolean,
-    hasCheck: Boolean,  // TODO ここは睡眠にする
+    hasSleepingPill: Boolean,
     hasBath: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -369,11 +370,11 @@ private fun CalendarIndicators(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            if (hasCheck) {
+            if (hasSleepingPill) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_check),
-                    contentDescription = stringResource(id = R.string.calendar_indicator_has_record),
-                    tint = AppGreen,
+                    painter = painterResource(id = R.drawable.ic_medicine),
+                    contentDescription = stringResource(id = R.string.calendar_indicator_has_sleeping_pill),
+                    tint = AppPurple,
                     modifier = modifier.size(16.dp)
                 )
             }
@@ -637,6 +638,7 @@ private fun sampleRecord(date: LocalDate): DailyRecord =
             )
         ),
         medications = listOf(1, 2),
+        takeSleepingPill = false,
         takeABath = false,
         hospitalMemo = null,
         note = "体調良好。散歩に行った。",
@@ -686,6 +688,7 @@ private fun sampleRecord2(date: LocalDate): DailyRecord {
             )
         ),
         medications = listOf(1, 2, 3, 4, 5),
+        takeSleepingPill = true,
         takeABath = true,
         hospitalMemo = "サンプル病院",
         note = "体調良好。散歩に行って色々みて回った。商店街にも言って昔の馴染みと話した。",

@@ -7,6 +7,7 @@ data class FirestoreDailyRecord(
     val date: LocalDate,
     val sleepSessions: List<FirestoreSleepSession>,
     val medications: List<Int>,
+    val takeSleepingPill: Boolean,
     val takeABath: Boolean = false,
     val hospitalMemo: String?,
     val note: String?,
@@ -18,6 +19,7 @@ data class FirestoreDailyRecord(
         const val FIELD_DATE = "dateKey"
         const val FIELD_SLEEP_SESSIONS = "sleepSessions"
         const val FIELD_MEDICATIONS = "medications"
+        const val FIELD_SLEEPING_PILL = "takeSleepingPill"
         const val FIELD_TAKE_A_BATH = "takeABath"
         const val FIELD_HOSPITAL_MEMO = "hospitalMemo"
         const val FIELD_NOTE = "note"

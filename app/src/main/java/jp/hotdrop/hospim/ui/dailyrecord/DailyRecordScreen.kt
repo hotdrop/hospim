@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -66,6 +67,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import jp.hotdrop.hospim.R
+import jp.hotdrop.hospim.ui.theme.AppPurple
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 
 @Composable
@@ -82,7 +84,7 @@ fun DailyRecordScreen(
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
             when (event) {
-                is DailyRecordEvent.ShowMessage -> snackbarHostState.showSnackbar(event.message)
+                is DailyRecordEvent.ShowMessage -> snackbarHostState.showSnackbar(event.message ?: "予期せぬエラー")
                 is DailyRecordEvent.SaveSuccess -> onSaved(event.date)
             }
         }
@@ -98,6 +100,7 @@ fun DailyRecordScreen(
         onNavigateUp = onNavigateUp,
         onRetry = viewModel::retry,
         onAddSleepSession = viewModel::onAddSleepSession,
+        onSleepingPillCheckedChange = viewModel::onTakeSleepingPill,
         onRemoveSleepSession = viewModel::onRemoveSleepSession,
         onSleepSessionStartHourChange = viewModel::onSleepSessionStartHourChange,
         onSleepSessionStartMinuteChange = viewModel::onSleepSessionStartMinuteChange,
@@ -120,6 +123,7 @@ private fun DailyRecordScreenContent(
     onNavigateUp: () -> Unit,
     onRetry: () -> Unit,
     onAddSleepSession: () -> Unit,
+    onSleepingPillCheckedChange: (Boolean) -> Unit,
     onRemoveSleepSession: (Long) -> Unit,
     onSleepSessionStartHourChange: (Long, String) -> Unit,
     onSleepSessionStartMinuteChange: (Long, String) -> Unit,
@@ -175,6 +179,7 @@ private fun DailyRecordScreenContent(
                     DailyRecordForm(
                         uiState = uiState,
                         onAddSleepSession = onAddSleepSession,
+                        onSleepingPillCheckedChange = onSleepingPillCheckedChange,
                         onRemoveSleepSession = onRemoveSleepSession,
                         onSleepSessionStartHourChange = onSleepSessionStartHourChange,
                         onSleepSessionStartMinuteChange = onSleepSessionStartMinuteChange,
@@ -279,6 +284,7 @@ private fun DailyRecordErrorContent(
 private fun DailyRecordForm(
     uiState: DailyRecordUiState,
     onAddSleepSession: () -> Unit,
+    onSleepingPillCheckedChange: (Boolean) -> Unit,
     onRemoveSleepSession: (Long) -> Unit,
     onSleepSessionStartHourChange: (Long, String) -> Unit,
     onSleepSessionStartMinuteChange: (Long, String) -> Unit,
@@ -299,6 +305,8 @@ private fun DailyRecordForm(
         item {
             SleepDurationSection(
                 sessions = uiState.sleepSessions,
+                sleepingPillCheck = uiState.takeSleepingPill,
+                onSleepingPillCheckedChange = onSleepingPillCheckedChange,
                 onAddSession = onAddSleepSession,
                 onRemoveSession = onRemoveSleepSession,
                 onStartHourChange = onSleepSessionStartHourChange,
@@ -344,6 +352,8 @@ private fun DailyRecordForm(
 @Composable
 private fun SleepDurationSection(
     sessions: List<SleepSessionInputUiState>,
+    sleepingPillCheck: Boolean,
+    onSleepingPillCheckedChange: (Boolean) -> Unit,
     onAddSession: () -> Unit,
     onRemoveSession: (Long) -> Unit,
     onStartHourChange: (Long, String) -> Unit,
@@ -384,6 +394,11 @@ private fun SleepDurationSection(
                 Spacer(modifier = Modifier.size(4.dp))
                 Text(text = stringResource(id = R.string.daily_record_sleep_add_session))
             }
+
+            TakeSleepingPillSection(
+                checked = sleepingPillCheck,
+                onCheckedChange = onSleepingPillCheckedChange
+            )
         }
     }
 }
@@ -626,6 +641,31 @@ private fun HospitalMemoSection(
 }
 
 @Composable
+private fun TakeSleepingPillSection(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_medicine),
+            contentDescription = stringResource(id = R.string.daily_record_take_sleeping_pill_label),
+            tint = AppPurple,
+            modifier = Modifier.size(32.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+        Text(
+            text = stringResource(id = R.string.daily_record_take_sleeping_pill_label)
+        )
+    }
+}
+
+@Composable
 private fun TakeABathSection(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
@@ -719,6 +759,7 @@ private fun DailyRecordScreenPreview() {
             onNavigateUp = {},
             onRetry = {},
             onAddSleepSession = {},
+            onSleepingPillCheckedChange = {},
             onRemoveSleepSession = {},
             onSleepSessionStartHourChange = { _, _ -> },
             onSleepSessionStartMinuteChange = { _, _ -> },
@@ -749,6 +790,7 @@ private fun EmptyPreview() {
             onNavigateUp = {},
             onRetry = {},
             onAddSleepSession = {},
+            onSleepingPillCheckedChange = {},
             onRemoveSleepSession = {},
             onSleepSessionStartHourChange = { _, _ -> },
             onSleepSessionStartMinuteChange = { _, _ -> },

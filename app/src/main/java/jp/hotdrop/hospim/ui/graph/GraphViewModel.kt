@@ -7,43 +7,29 @@ import javax.inject.Inject
 import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.model.SleepSession
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
-import jp.hotdrop.hospim.usecase.MedicineUseCase
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlin.math.min
 
 @HiltViewModel
 class GraphViewModel @Inject constructor(
-    private val dailyRecordUseCase: DailyRecordUseCase,
-    private val medicineUseCase: MedicineUseCase
+    private val dailyRecordUseCase: DailyRecordUseCase
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(GraphUiState())
     val uiState: StateFlow<GraphUiState> = _uiState.asStateFlow()
 
-    private var observeJob: Job? = null
-    private var medicinesById: Map<Int, Medicine> = emptyMap()
     private var latestRecords: List<DailyRecord> = emptyList()
-    private var currentWindow: DateWindow = GraphRange.OneMonth.createWindow(LocalDate.now())
+    private var currentWindow: DateWindow = createCurrentWindow()
 
     init {
-        loadMedicines()
-        subscribeRange(GraphRange.OneMonth, force = true)
-    }
-
-    fun onRangeSelected(range: GraphRange) {
-        if (range == _uiState.value.selectedRange) {
-            return
-        }
-        subscribeRange(range)
+        loadInitialRecords()
     }
 
     fun onChartTabSelected(tab: GraphDisplayTab) {
@@ -56,42 +42,33 @@ class GraphViewModel @Inject constructor(
         }
     }
 
-    private fun subscribeRange(range: GraphRange, force: Boolean = false) {
-        if (!force && range == _uiState.value.selectedRange && observeJob != null) {
-            return
-        }
-        val window = range.createWindow(LocalDate.now())
-        currentWindow = window
+    private fun loadInitialRecords() {
+        launch {
+            val window = createCurrentWindow()
+            currentWindow = window
+            _uiState.update { state ->
+                state.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    isEmpty = false
+                )
+            }
 
-        observeJob?.cancel()
-        observeJob = launch {
-            dailyRecordUseCase.observeRange(window.start, window.endInclusive)
-                .onStart {
+            when (val result = dailyRecordUseCase.observeRange(window.start, window.endInclusive).first()) {
+                is AppResult.Success -> handleRecordsSuccess(window, result.value)
+                is AppResult.Failure -> {
+                    latestRecords = emptyList()
                     _uiState.update { state ->
                         state.copy(
-                            selectedRange = range,
-                            isLoading = true,
-                            errorMessage = null,
+                            isLoading = false,
+                            errorMessage = result.error.message,
+                            chartData = null,
+                            distributionData = null,
                             isEmpty = false
                         )
                     }
                 }
-                .collect { result ->
-                    when (result) {
-                        is AppResult.Success -> handleRecordsSuccess(window, result.value)
-                        is AppResult.Failure -> {
-                            latestRecords = emptyList()
-                            _uiState.update { state ->
-                                state.copy(
-                                    isLoading = false,
-                                    errorMessage = result.error.message,
-                                    chartData = null,
-                                    isEmpty = false
-                                )
-                            }
-                        }
-                    }
-                }
+            }
         }
     }
 
@@ -106,38 +83,8 @@ class GraphViewModel @Inject constructor(
         val nextTab = resolveSelectedTab(_uiState.value.selectedTab, chartData, distributionData)
         _uiState.update { state ->
             state.copy(
-                selectedRange = state.selectedRange,
                 isLoading = false,
                 errorMessage = null,
-                chartData = chartData,
-                distributionData = distributionData,
-                isEmpty = chartData == null && distributionData?.hasData != true,
-                selectedTab = nextTab
-            )
-        }
-    }
-
-    private fun loadMedicines() {
-        launch {
-            when (val result = medicineUseCase.findAll()) {
-                is AppResult.Success -> {
-                    medicinesById = result.value.associateBy { it.id }
-                    refreshChart()
-                }
-                is AppResult.Failure -> {
-                    medicinesById = emptyMap()
-                    refreshChart()
-                }
-            }
-        }
-    }
-
-    private fun refreshChart() {
-        val chartData = buildDailyChartData(currentWindow, latestRecords)
-        val distributionData = buildSleepDistributionData(currentWindow, latestRecords)
-        val nextTab = resolveSelectedTab(_uiState.value.selectedTab, chartData, distributionData)
-        _uiState.update { state ->
-            state.copy(
                 chartData = chartData,
                 distributionData = distributionData,
                 isEmpty = chartData == null && distributionData?.hasData != true,
@@ -210,7 +157,8 @@ class GraphViewModel @Inject constructor(
             hasMedicationData = hasMedicationData,
             maxSleepHours = maxSleepHours + CHART_TOP_PADDING_HOURS,
             averageSleepHours = averageSleepHours,
-            averageWindowDays = MOVING_AVERAGE_DAYS
+            averageWindowDays = MOVING_AVERAGE_DAYS,
+            axisLabelSpacing = AXIS_LABEL_SPACING
         )
     }
 
@@ -295,12 +243,19 @@ class GraphViewModel @Inject constructor(
         private const val HOURS_PER_DAY = 24
         private const val SLOT_MINUTES = 60
         private const val MINUTES_PER_DAY = HOURS_PER_DAY * SLOT_MINUTES
+        private const val TWO_WEEK_DAYS = 14
+        private const val AXIS_LABEL_SPACING = 2
+    }
+
+    private fun createCurrentWindow(anchor: LocalDate = LocalDate.now()): DateWindow {
+        val end = anchor
+        val start = anchor.minusDays(TWO_WEEK_DAYS.toLong() - 1)
+        return DateWindow(start, end)
     }
 }
 
 @Immutable
 data class GraphUiState(
-    val selectedRange: GraphRange = GraphRange.OneMonth,
     val selectedTab: GraphDisplayTab = GraphDisplayTab.DailyTrend,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
@@ -319,7 +274,8 @@ data class GraphChartUiState(
     val hasMedicationData: Boolean,
     val maxSleepHours: Float,
     val averageSleepHours: Float?,
-    val averageWindowDays: Int
+    val averageWindowDays: Int,
+    val axisLabelSpacing: Int
 )
 
 @Immutable
@@ -343,22 +299,6 @@ data class SleepDistributionSlotUiState(
 enum class GraphDisplayTab(val labelResId: Int) {
     DailyTrend(labelResId = R.string.graph_tab_daily_trend),
     TimeSlotDistribution(labelResId = R.string.graph_tab_time_distribution)
-}
-
-enum class GraphRange(
-    val days: Long,
-    val labelResId: Int,
-    val axisLabelSpacing: Int
-) {
-    OneMonth(days = 30, labelResId = R.string.graph_range_one_month, axisLabelSpacing = 7),
-    ThreeMonths(days = 90, labelResId = R.string.graph_range_three_months, axisLabelSpacing = 14),
-    SixMonths(days = 180, labelResId = R.string.graph_range_six_months, axisLabelSpacing = 30);
-
-    fun createWindow(anchor: LocalDate): DateWindow {
-        val end = anchor
-        val start = anchor.minusDays(days - 1)
-        return DateWindow(start, end)
-    }
 }
 
 data class DateWindow(

@@ -60,10 +60,7 @@
     <string name="milestone_year_title">%1$d年</string>
 
     <!-- グラフ画面 -->
-    <string name="graph_range_one_month">1ヶ月</string>
-    <string name="graph_range_three_months">3ヶ月</string>
-    <string name="graph_range_six_months">6ヶ月</string>
-    <string name="graph_header_format">直近%1$sの睡眠状況</string>
+    <string name="graph_header_format">直近2週間の睡眠状況</string>
     <string name="graph_average_sleep_summary">平均睡眠時間: %1$s</string>
     <string name="graph_tab_daily_trend">睡眠推移</string>
     <string name="graph_tab_time_distribution">時間帯別</string>

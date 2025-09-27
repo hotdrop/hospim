@@ -20,10 +20,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -38,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -89,7 +84,6 @@ fun GraphScreen(
     ) {
         GraphContent(
             uiState = uiState,
-            onRangeSelected = viewModel::onRangeSelected,
             onChartTabSelected = viewModel::onChartTabSelected
         )
     }
@@ -98,7 +92,6 @@ fun GraphScreen(
 @Composable
 private fun GraphContent(
     uiState: GraphUiState,
-    onRangeSelected: (GraphRange) -> Unit,
     onChartTabSelected: (GraphDisplayTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -114,19 +107,10 @@ private fun GraphContent(
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         Text(
-            text = stringResource(
-                id = R.string.graph_header_format,
-                stringResource(uiState.selectedRange.labelResId)
-            ),
+            text = stringResource(R.string.graph_header_format),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
-        )
-
-        GraphRangeSelector(
-            selectedRange = uiState.selectedRange,
-            onRangeSelected = onRangeSelected,
-            modifier = Modifier.fillMaxWidth()
         )
 
         when {
@@ -138,35 +122,8 @@ private fun GraphContent(
                 distributionData = distributionData,
                 selectedTab = uiState.selectedTab,
                 onTabSelected = onChartTabSelected,
-                range = uiState.selectedRange,
                 modifier = Modifier.fillMaxWidth()
             )
-        }
-    }
-}
-
-@Composable
-private fun GraphRangeSelector(
-    selectedRange: GraphRange,
-    onRangeSelected: (GraphRange) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    SingleChoiceSegmentedButtonRow(modifier = modifier) {
-        GraphRange.entries.forEachIndexed { index, option ->
-            val isSelected = option == selectedRange
-            SegmentedButton(
-                selected = isSelected,
-                onClick = { onRangeSelected(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = GraphRange.entries.size),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Text(text = stringResource(id = option.labelResId))
-            }
         }
     }
 }
@@ -177,7 +134,6 @@ private fun GraphChartSection(
     distributionData: SleepDistributionUiState?,
     selectedTab: GraphDisplayTab,
     onTabSelected: (GraphDisplayTab) -> Unit,
-    range: GraphRange,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -192,7 +148,6 @@ private fun GraphChartSection(
                 if (chartData != null) {
                     DailySleepSection(
                         chartData = chartData,
-                        range = range,
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
@@ -241,7 +196,6 @@ private fun GraphTabSelector(
 @Composable
 private fun DailySleepSection(
     chartData: GraphChartUiState,
-    range: GraphRange,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -268,7 +222,6 @@ private fun DailySleepSection(
             ) {
                 SleepChart(
                     chartData = chartData,
-                    range = range,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(320.dp)
@@ -320,7 +273,6 @@ private fun GraphUnavailableMessage(
 @Composable
 private fun SleepChart(
     chartData: GraphChartUiState,
-    range: GraphRange,
     modifier: Modifier = Modifier
 ) {
 //    val barColor = MaterialTheme.colorScheme.primary
@@ -395,7 +347,7 @@ private fun SleepChart(
         bottomAxis = HorizontalAxis.rememberBottom(
             valueFormatter = bottomAxisFormatter,
             itemPlacer = HorizontalAxis.ItemPlacer.aligned(
-                spacing = { range.axisLabelSpacing }
+                spacing = { chartData.axisLabelSpacing }
             )
         )
     )
@@ -590,16 +542,6 @@ private val axisDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("
 @Preview(showBackground = true)
 @Composable
 private fun GraphScreenPreview() {
-    HospimTheme {
-        GraphContent(
-            uiState = previewUiState(),
-            onRangeSelected = {},
-            onChartTabSelected = {},
-        )
-    }
-}
-
-private fun previewUiState(): GraphUiState {
     val today = LocalDate.now()
     val dates = (0 until 30).map { offset -> today.minusDays((29 - offset).toLong()) }
     val sleepHours = dates.mapIndexed { index, _ ->
@@ -635,15 +577,16 @@ private fun previewUiState(): GraphUiState {
         hasMedicationData = markers.any(),
         maxSleepHours = maxSleep,
         averageSleepHours = averageSleep,
-        averageWindowDays = 7
+        averageWindowDays = 7,
+        axisLabelSpacing = 2
     )
 
     val distributionDayCount = 14
     val distributionSlots = (0 until 24).map { hour ->
-        val minutes = when {
-            hour in 6..8 -> 40
-            hour in 22..23 || hour in 0..2 -> 55
-            hour == 3 -> 10
+        val minutes = when (hour) {
+            in 6..8 -> 40
+            in 22..23, in 0..2 -> 55
+            3 -> 10
             else -> 5
         }
         SleepDistributionSlotUiState(
@@ -660,13 +603,17 @@ private fun previewUiState(): GraphUiState {
         slotDurationMinutes = 60
     )
 
-    return GraphUiState(
-        selectedRange = GraphRange.OneMonth,
-        selectedTab = GraphDisplayTab.DailyTrend,
-        isLoading = false,
-        errorMessage = null,
-        chartData = chartData,
-        distributionData = distribution,
-        isEmpty = false
-    )
+    HospimTheme {
+        GraphContent(
+            uiState = GraphUiState(
+                selectedTab = GraphDisplayTab.DailyTrend,
+                isLoading = false,
+                errorMessage = null,
+                chartData = chartData,
+                distributionData = distribution,
+                isEmpty = false
+            ),
+            onChartTabSelected = {},
+        )
+    }
 }

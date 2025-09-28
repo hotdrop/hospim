@@ -1,16 +1,12 @@
 package jp.hotdrop.hospim.ui.setting
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,10 +16,9 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -45,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import jp.hotdrop.hospim.R
+import jp.hotdrop.hospim.ui.components.ErrorDialog
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 
 @Composable
@@ -66,7 +63,7 @@ fun SettingScreen(
         onRestoreClick = viewModel::onRestoreClick,
         onRestoreConfirm = viewModel::onRestoreConfirm,
         onRestoreDismiss = viewModel::onRestoreDialogDismiss,
-        onRetry = viewModel::refreshMasterCounts
+        onDismissErrorDialog = viewModel::onDismissErrorDialog
     )
 }
 
@@ -79,7 +76,7 @@ private fun SettingScreenContent(
     onRestoreClick: () -> Unit,
     onRestoreConfirm: () -> Unit,
     onRestoreDismiss: () -> Unit,
-    onRetry: () -> Unit,
+    onDismissErrorDialog: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
 ) {
@@ -88,57 +85,81 @@ private fun SettingScreenContent(
             .fillMaxSize()
             .padding(contentPadding)
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (uiState.isLoading) {
-                item {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                    )
-                }
-            }
-
-            uiState.errorMessage?.let { message ->
-                item {
-                    SettingErrorCard(
-                        message = message,
-                        onRetry = onRetry
-                    )
-                }
-            }
-
-            item {
-                SettingAccountCard(
-                    account = uiState.account,
-                    onLoginClick = onLoginClick,
-                    onLogoutClick = onLogoutClick
-                )
-            }
-
-            item {
-                RestoreMenuCard(onClick = onRestoreClick)
-            }
-
-            item {
-                SettingNavigationCard(
-                    medicineCount = uiState.medicineCount,
-                    onNavigateToMedicine = onNavigateToMedicine
-                )
-            }
-        }
-
-        if (uiState.isRestoreConfirmDialogVisible) {
-            RestoreConfirmDialog(
-                onConfirm = onRestoreConfirm,
-                onDismiss = onRestoreDismiss
+        if (uiState.isLoading) {
+            LoadingView()
+        } else {
+            LoadedView(
+                uiState = uiState,
+                onLoginClick = onLoginClick,
+                onLogoutClick = onLogoutClick,
+                onNavigateToMedicine = onNavigateToMedicine,
+                onRestoreClick = onRestoreClick,
+                onRestoreConfirm = onRestoreConfirm,
+                onRestoreDismiss = onRestoreDismiss,
+                onDismissErrorDialog = onDismissErrorDialog
             )
         }
+    }
+}
+
+@Composable
+private fun LoadingView() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
+    }
+}
+
+@Composable
+private fun LoadedView(
+    uiState: SettingUiState,
+    onLoginClick: () -> Unit,
+    onLogoutClick: () -> Unit,
+    onNavigateToMedicine: () -> Unit,
+    onRestoreClick: () -> Unit,
+    onRestoreConfirm: () -> Unit,
+    onRestoreDismiss: () -> Unit,
+    onDismissErrorDialog: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            SettingAccountCard(
+                account = uiState.account,
+                onLoginClick = onLoginClick,
+                onLogoutClick = onLogoutClick
+            )
+        }
+        item {
+            RestoreMenuCard(onClick = onRestoreClick)
+        }
+        item {
+            SettingNavigationCard(
+                medicineCount = uiState.medicineCount,
+                onNavigateToMedicine = onNavigateToMedicine
+            )
+        }
+    }
+
+    uiState.errorMessage?.let {
+        ErrorDialog(
+            errorMessage = it,
+            onDismiss = onDismissErrorDialog
+        )
+    }
+
+    if (uiState.isRestoreConfirmDialogVisible) {
+        RestoreConfirmDialog(
+            onConfirm = onRestoreConfirm,
+            onDismiss = onRestoreDismiss
+        )
     }
 }
 
@@ -303,42 +324,6 @@ private fun SettingNavigationItem(
 }
 
 @Composable
-private fun SettingErrorCard(
-    message: String,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(
-                text = "データの取得に失敗しました",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onErrorContainer
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            TextButton(onClick = onRetry) {
-                Text(text = "再読み込み")
-            }
-        }
-    }
-}
-
-@Composable
 private fun RestoreConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -393,21 +378,61 @@ private fun SettingScreenPreview() {
             onRestoreClick = {},
             onRestoreConfirm = {},
             onRestoreDismiss = {},
-            onRetry = {}
+            onDismissErrorDialog = {}
         )
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun SettingScreenLoggedOutPreview() {
+private fun NotLoginPreview() {
     HospimTheme {
         SettingScreenContent(
             uiState = SettingUiState(
                 account = AccountUiState(),
                 medicineCount = null,
-                isLoading = true,
+                isLoading = true
+            ),
+            onLoginClick = {},
+            onLogoutClick = {},
+            onNavigateToMedicine = {},
+            onRestoreClick = {},
+            onRestoreConfirm = {},
+            onRestoreDismiss = {},
+            onDismissErrorDialog = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun LoadingErrorPreview() {
+    HospimTheme {
+        SettingScreenContent(
+            uiState = SettingUiState(
+                account = AccountUiState(),
                 errorMessage = "お薬のデータを読み込めませんでした",
+            ),
+            onLoginClick = {},
+            onLogoutClick = {},
+            onNavigateToMedicine = {},
+            onRestoreClick = {},
+            onRestoreConfirm = {},
+            onRestoreDismiss = {},
+            onDismissErrorDialog = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RestoreDialogPreview() {
+    HospimTheme {
+        SettingScreenContent(
+            uiState = SettingUiState(
+                account = AccountUiState(),
+                medicineCount = null,
+                isLoading = false,
                 isRestoreConfirmDialogVisible = true
             ),
             onLoginClick = {},
@@ -416,7 +441,8 @@ private fun SettingScreenLoggedOutPreview() {
             onRestoreClick = {},
             onRestoreConfirm = {},
             onRestoreDismiss = {},
-            onRetry = {}
+            onDismissErrorDialog = {}
         )
     }
 }
+

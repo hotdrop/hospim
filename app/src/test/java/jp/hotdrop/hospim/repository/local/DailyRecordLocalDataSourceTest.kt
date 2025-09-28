@@ -35,6 +35,7 @@ class DailyRecordLocalDataSourceTest {
         date = LocalDate.of(2025, 1, 15),
         sleepSessions = sampleSleepSessions,
         medications = listOf(1, 2, 3),
+        takeSleepingPill = true,
         takeABath = true,
         hospitalMemo = "サンプル病院",
         note = "note",
@@ -71,6 +72,7 @@ class DailyRecordLocalDataSourceTest {
                 )
             ),
             medications = sampleEntity.medications,
+            takeSleepingPill = sampleEntity.takeSleepingPill,
             takeABath = sampleEntity.takeABath,
             hospitalMemo = sampleEntity.hospitalMemo,
             note = sampleEntity.note,
@@ -111,6 +113,7 @@ class DailyRecordLocalDataSourceTest {
             )
         },
         medications = medications,
+        takeSleepingPill = takeSleepingPill,
         takeABath = takeABath,
         hospitalMemo = hospitalMemo,
         note = note,

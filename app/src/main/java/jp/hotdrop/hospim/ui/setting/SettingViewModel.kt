@@ -25,29 +25,21 @@ class SettingViewModel @Inject constructor(
 
     fun refreshMasterCounts() {
         launch {
-            _uiState.update { state ->
-                state.copy(
-                    isLoading = true,
-                    errorMessage = null
-                )
-            }
+            _uiState.update { it.copy(isLoading = true) }
 
             when (val medicineResult = medicineUseCase.findAll()) {
                 is AppResult.Success -> {
                     _uiState.update { state ->
                         state.copy(
                             medicineCount = medicineResult.value.size,
-                            errorMessage = null,
                             isLoading = false
                         )
                     }
                 }
                 is AppResult.Failure -> {
-                    val message = medicineResult.error.message ?: DEFAULT_ERROR_MESSAGE
-                    _uiState.update { state ->
-                        state.copy(
-                            medicineCount = null,
-                            errorMessage = message,
+                    _uiState.update {
+                        it.copy(
+                            errorMessage = medicineResult.error.message,
                             isLoading = false
                         )
                     }
@@ -65,37 +57,20 @@ class SettingViewModel @Inject constructor(
     }
 
     fun onRestoreClick() {
-        _uiState.update { state ->
-            state.copy(isRestoreConfirmDialogVisible = true)
-        }
+        _uiState.update { it.copy(isRestoreConfirmDialogVisible = true) }
     }
 
     fun onRestoreDialogDismiss() {
-        _uiState.update { state ->
-            state.copy(isRestoreConfirmDialogVisible = false)
-        }
+        _uiState.update { it.copy(isRestoreConfirmDialogVisible = false) }
     }
 
     fun onRestoreConfirm() {
-        _uiState.update { state ->
-            state.copy(isRestoreConfirmDialogVisible = false)
-        }
-        // TODO: Firestore から全量取得し未存在日付のみ挿入するリストア処理を実装する
+        _uiState.update { it.copy(isRestoreConfirmDialogVisible = false) }
+        // TODO: Firestore から全件取得し未存在日付のみ挿入するリストア処理を実装する
     }
 
-    override fun onUnhandledException(t: Throwable) {
-        super.onUnhandledException(t)
-        val message = t.message ?: DEFAULT_ERROR_MESSAGE
-        _uiState.update { state ->
-            state.copy(
-                errorMessage = message,
-                isLoading = false
-            )
-        }
-    }
-
-    companion object {
-        private const val DEFAULT_ERROR_MESSAGE = "原因不明のエラーが発生しました"
+    fun onDismissErrorDialog() {
+        _uiState.update { it.copy(errorMessage = null) }
     }
 }
 

@@ -73,4 +73,7 @@
     <string name="graph_loading_label">データを読み込み中です…</string>
     <string name="graph_daily_chart_unavailable">睡眠推移のデータがありません</string>
     <string name="graph_distribution_chart_unavailable">時間帯別の睡眠データがありません</string>
+
+    <!-- ダイアログ -->
+    <string name="dialog_ok">OK</string>
 </resources>

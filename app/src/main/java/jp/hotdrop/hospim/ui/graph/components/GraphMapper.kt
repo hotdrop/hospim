@@ -28,7 +28,7 @@ object GraphMapper {
         val sleepHours: List<Float?> = dates.map { date ->
             recordMap[date]?.totalSleepMinutes?.let { it / 60f }
         }
-        val movingAverage = calcMovingAverage(sleepHours, MOVING_AVERAGE_DAYS)
+        val movingAverage = calcMovingAverage(sleepHours)
         val maxSleepCandidate = listOfNotNull(
             sleepHours.maxOfOrNull { it ?: 0f },
             movingAverage.filterNotNull().maxOrNull(),
@@ -122,17 +122,17 @@ object GraphMapper {
      * O(n) 移動平均
      * 欠損(null)はスキップし、直近 window の有効値平均を返す
      */
-    private fun calcMovingAverage(series: List<Float?>, window: Int): List<Float?> {
+    private fun calcMovingAverage(series: List<Float?>): List<Float?> {
         var sum = 0f
         var count = 0
-        val q: ArrayDeque<Float> = ArrayDeque(window)
+        val q: ArrayDeque<Float> = ArrayDeque(MOVING_AVERAGE_DAYS)
         return series.map { v ->
             if (v != null) {
                 q.addLast(v)
                 sum += v
                 count++
             }
-            if (q.size > window) {
+            if (q.size > MOVING_AVERAGE_DAYS) {
                 val old = q.removeFirst()
                 sum -= old
                 count--

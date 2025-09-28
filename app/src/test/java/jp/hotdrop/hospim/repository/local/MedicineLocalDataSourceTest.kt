@@ -3,6 +3,8 @@ package jp.hotdrop.hospim.repository.local
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.repository.local.dao.MedicineDao
 import jp.hotdrop.hospim.repository.local.entities.MedicineEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,7 +18,7 @@ class MedicineLocalDataSourceTest {
                 MedicineEntity(id = 2, name = "B", note = null, isActive = false)
             )
 
-            override suspend fun find(id: Int): MedicineEntity? = error("not used")
+            override fun observeAll(): Flow<List<MedicineEntity>> = flowOf(emptyList())
 
             override suspend fun upsert(entity: MedicineEntity): Long = error("not used")
         }
@@ -39,7 +41,7 @@ class MedicineLocalDataSourceTest {
         val dao = object : MedicineDao {
             override suspend fun findAll(): List<MedicineEntity> = emptyList()
 
-            override suspend fun find(id: Int): MedicineEntity? = null
+            override fun observeAll(): Flow<List<MedicineEntity>> = flowOf(emptyList())
 
             override suspend fun upsert(entity: MedicineEntity): Long {
                 captured = entity
@@ -62,7 +64,7 @@ class MedicineLocalDataSourceTest {
         val dao = object : MedicineDao {
             override suspend fun findAll(): List<MedicineEntity> = emptyList()
 
-            override suspend fun find(id: Int): MedicineEntity? = null
+            override fun observeAll(): Flow<List<MedicineEntity>> = flowOf(emptyList())
 
             override suspend fun upsert(entity: MedicineEntity): Long {
                 captured = entity

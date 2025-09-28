@@ -56,7 +56,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +71,6 @@ import jp.hotdrop.hospim.ui.theme.HospimTheme
 
 @Composable
 fun DailyRecordScreen(
-    modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     onNavigateUp: () -> Unit,
     onSaved: (LocalDate) -> Unit,
@@ -93,7 +91,6 @@ fun DailyRecordScreen(
     BackHandler { onNavigateUp() }
 
     DailyRecordScreenContent(
-        modifier = modifier,
         contentPadding = contentPadding,
         uiState = uiState,
         snackbarHostState = snackbarHostState,
@@ -135,25 +132,17 @@ private fun DailyRecordScreenContent(
     onChangeHospitalMemo: (String) -> Unit,
     onTakeABathChange: (Boolean) -> Unit,
     onSaveClick: () -> Unit,
-    modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues()
 ) {
     val title = remember(uiState.date) { formatFullDate(uiState.date) }
     Scaffold(
-        modifier = modifier,
         topBar = {
             DailyRecordTopAppBar(
                 title = title,
                 onNavigateUp = onNavigateUp
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-            SaveButtonBar(
-                isSaving = uiState.isSaving,
-                onSaveClick = onSaveClick
-            )
-        }
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -190,6 +179,7 @@ private fun DailyRecordScreenContent(
                         onToggleInactiveMedicines = onToggleInactiveMedicines,
                         onChangeHospitalMemo = onChangeHospitalMemo,
                         onTakeABathChange = onTakeABathChange,
+                        onSaveClick = onSaveClick,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -227,7 +217,7 @@ private fun DailyRecordTopAppBar(
 }
 
 @Composable
-private fun SaveButtonBar(
+private fun SaveButton(
     isSaving: Boolean,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -295,6 +285,7 @@ private fun DailyRecordForm(
     onToggleInactiveMedicines: () -> Unit,
     onChangeHospitalMemo: (String) -> Unit,
     onTakeABathChange: (Boolean) -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -344,6 +335,13 @@ private fun DailyRecordForm(
             NoteSection(
                 note = uiState.note,
                 onChangeNote = onNoteChange
+            )
+        }
+
+        item {
+            SaveButton(
+                isSaving = uiState.isSaving,
+                onSaveClick = onSaveClick
             )
         }
     }

@@ -32,6 +32,7 @@ class CalendarViewModel @Inject constructor(
     private val initialMonth = YearMonth.from(initialSelectedDate)
 
     private var allJob: Job? = null
+    private var medicinesJob: Job? = null
 
     private val _uiState = MutableStateFlow(
         CalendarUiState(
@@ -48,7 +49,7 @@ class CalendarViewModel @Inject constructor(
 
     init {
         onLoad()
-        onLoadMedicines()
+        observeMedicines()
     }
 
     private fun onLoad() {
@@ -79,16 +80,19 @@ class CalendarViewModel @Inject constructor(
         }
     }
 
-    private fun onLoadMedicines() {
-        launch {
-            when (val result = medicineUseCase.findAll()) {
-                is AppResult.Success -> {
-                    val names = result.value.associate { it.id to it.name }
-                    _uiState.update { it.copy(medicineNames = names) }
-                }
-                is AppResult.Failure -> {
-                    _uiState.update { it.copy(medicineNames = emptyMap()) }
-                    onUnhandledException(result.error)
+    private fun observeMedicines() {
+        medicinesJob?.cancel()
+        medicinesJob = launch {
+            medicineUseCase.observeAll().collect { result ->
+                when (result) {
+                    is AppResult.Success -> {
+                        val names = result.value.associate { it.id to it.name }
+                        _uiState.update { it.copy(medicineNames = names) }
+                    }
+                    is AppResult.Failure -> {
+                        _uiState.update { it.copy(medicineNames = emptyMap()) }
+                        onUnhandledException(result.error)
+                    }
                 }
             }
         }

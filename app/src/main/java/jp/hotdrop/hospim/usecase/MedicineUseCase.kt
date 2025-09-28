@@ -6,6 +6,7 @@ import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.repository.MedicineRepository
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 
 @Reusable
 class MedicineUseCase @Inject constructor(
@@ -15,8 +16,8 @@ class MedicineUseCase @Inject constructor(
         return repository.findAll()
     }
 
-    suspend fun find(id: Int): AppResult<Medicine?> {
-        return repository.find(id)
+    fun observeAll(): Flow<AppResult<List<Medicine>>> {
+        return repository.observeAll()
     }
 
     suspend fun save(medicine: Medicine): AppCompletable {

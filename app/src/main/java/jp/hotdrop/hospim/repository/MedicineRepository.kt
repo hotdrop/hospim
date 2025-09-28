@@ -7,6 +7,9 @@ import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.repository.local.MedicineLocalDataSource
 import jp.hotdrop.hospim.repository.remote.MedicineRemoteDataSource
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 
 @Reusable
 class MedicineRepository @Inject constructor(
@@ -24,13 +27,14 @@ class MedicineRepository @Inject constructor(
     }
 
     /**
-     * 指定したIDのお薬情報を取得する
+     * お薬情報を購読
      */
-    suspend fun find(id: Int): AppResult<Medicine?> {
-        return execResult {
-            localDataSource.find(id)
-        }
-    }
+    fun observeAll(): Flow<AppResult<List<Medicine>>> =
+        localDataSource.observeAll()
+            .map<List<Medicine>, AppResult<List<Medicine>>> { medicines ->
+                AppResult.Success(medicines)
+            }
+            .catch { error -> emit(AppResult.Failure(error)) }
 
     /**
      * お薬情報を保存する

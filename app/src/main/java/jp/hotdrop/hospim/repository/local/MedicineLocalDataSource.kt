@@ -5,6 +5,8 @@ import javax.inject.Inject
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.repository.local.dao.MedicineDao
 import jp.hotdrop.hospim.repository.local.entities.MedicineEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Reusable
 class MedicineLocalDataSource @Inject constructor(
@@ -12,7 +14,8 @@ class MedicineLocalDataSource @Inject constructor(
 ) {
     suspend fun findAll(): List<Medicine> = medicineDao.findAll().map { it.toModel() }
 
-    suspend fun find(id: Int): Medicine? = medicineDao.find(id)?.toModel()
+    fun observeAll(): Flow<List<Medicine>> =
+        medicineDao.observeAll().map { entities -> entities.map { it.toModel() } }
 
     suspend fun save(medicine: Medicine): Int {
         val entity = medicine.toEntity()

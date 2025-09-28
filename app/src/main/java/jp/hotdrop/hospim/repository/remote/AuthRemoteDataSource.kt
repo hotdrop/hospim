@@ -8,6 +8,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -51,19 +52,36 @@ class AuthRemoteDataSource @Inject constructor(
     }
 
     private suspend fun executeCredentialRequest(): GetCredentialResponse {
+        val serverClientId = context.getString(R.string.default_web_client_id)
+
+        return try {
+            requestGoogleCredential(serverClientId, filterAuthorizedAccounts = true)
+        } catch (error: GetCredentialException) {
+            if (error is NoCredentialException) {
+                try {
+                    requestGoogleCredential(serverClientId, filterAuthorizedAccounts = false)
+                } catch (fallbackError: GetCredentialException) {
+                    throw IllegalStateException("Google認証の取得に失敗しました", fallbackError)
+                }
+            } else {
+                throw IllegalStateException("Google認証の取得に失敗しました", error)
+            }
+        }
+    }
+
+    private suspend fun requestGoogleCredential(
+        serverClientId: String,
+        filterAuthorizedAccounts: Boolean
+    ): GetCredentialResponse {
         val googleIdOption = GetGoogleIdOption.Builder()
-            .setServerClientId(context.getString(R.string.default_web_client_id))
-            .setFilterByAuthorizedAccounts(true)
+            .setServerClientId(serverClientId)
+            .setFilterByAuthorizedAccounts(filterAuthorizedAccounts)
             .build()
 
         val request = GetCredentialRequest.Builder()
             .addCredentialOption(googleIdOption)
             .build()
 
-        return try {
-            credentialManager.getCredential(context, request)
-        } catch (error: GetCredentialException) {
-            throw IllegalStateException("Google認証の取得に失敗しました", error)
-        }
+        return credentialManager.getCredential(context, request)
     }
 }

@@ -23,6 +23,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug" // jp.hotdrop.hospim.debug
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

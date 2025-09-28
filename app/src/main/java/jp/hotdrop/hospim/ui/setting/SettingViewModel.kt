@@ -3,8 +3,10 @@ package jp.hotdrop.hospim.ui.setting
 import androidx.compose.runtime.Immutable
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import jp.hotdrop.hospim.model.AppCompletable
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.ui.BaseViewModel
+import jp.hotdrop.hospim.usecase.AuthUseCase
 import jp.hotdrop.hospim.usecase.MedicineUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.update
 
 @HiltViewModel
 class SettingViewModel @Inject constructor(
+    private val authUseCase: AuthUseCase,
     private val medicineUseCase: MedicineUseCase
 ) : BaseViewModel() {
 
@@ -22,28 +25,80 @@ class SettingViewModel @Inject constructor(
     init {
         launch {
             _uiState.update { it.copy(isLoading = true) }
-            onLoadUserInfo()
+            val user = authUseCase.fetchCurrentUser()
+            val accountState = AccountUiState(
+                email = user?.email,
+                nickname = user?.displayName,
+                isLoggedIn = user != null
+            )
+            _uiState.update { it.copy(account = accountState) }
             onLoadMedicineCount()
         }
     }
 
-    fun onLoadUserInfo() {
-        // TODO: ログインしていた場合、Firebase Authからユーザー情報を取得し、AccountUiStateに設定する。observeFlowにした方が良い？
-    }
-
     suspend fun onLoadMedicineCount() {
-        when (val medicineResult = dispatcherIO { medicineUseCase.findAll() }) {
-            is AppResult.Success -> _uiState.update { it.copy(medicineCount = medicineResult.value.size, isLoading = false) }
-            is AppResult.Failure -> _uiState.update { it.copy(errorMessage = medicineResult.error.message, isLoading = false) }
+        when (val result = dispatcherIO { medicineUseCase.findAll() }) {
+            is AppResult.Success -> _uiState.update {
+                it.copy(medicineCount = result.value.size, isLoading = false)
+            }
+            is AppResult.Failure -> _uiState.update {
+                it.copy(
+                    errorMessage = result.error.message,
+                    isLoading = false
+                )
+            }
         }
     }
 
     fun onLoginClick() {
-        // TODO: Firebase Auth のログイン処理を実装する
+        launch {
+            _uiState.update { it.copy(isLoading = true) }
+            when (val result = dispatcherIO { authUseCase.signInWithGoogle() }) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        val user = result.value
+                        it.copy(
+                            account = AccountUiState(
+                                email = user.email,
+                                nickname = user.displayName,
+                                isLoggedIn = true
+                            ),
+                            isLoading = false
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update {
+                        it.copy(errorMessage = result.error.message, isLoading = false)
+                    }
+                }
+            }
+        }
     }
 
     fun onLogoutClick() {
-        // TODO: Firebase Auth のログアウト処理を実装する
+        launch {
+            _uiState.update { it.copy(isLoading = true) }
+            when (val result = dispatcherIO { authUseCase.signOut() }) {
+                is AppCompletable.Complete -> {
+                    _uiState.update {
+                        it.copy(account = AccountUiState(), isLoading = false)
+                    }
+                }
+                is AppCompletable.Failure -> {
+                    _uiState.update {
+                        it.copy(errorMessage = result.error.message, isLoading = false)
+                    }
+                }
+            }
+        }
+    }
+
+    fun refreshMedicineCount() {
+        launch {
+            _uiState.update { it.copy(isLoading = true) }
+            onLoadMedicineCount()
+        }
     }
 
     fun onRestoreClick() {

@@ -127,7 +127,7 @@ private fun MainNavHost(
                 .collectAsStateWithLifecycle()
             LaunchedEffect(medicineUpdated) {
                 if (medicineUpdated) {
-                    viewModel.refreshMasterCounts()
+                    viewModel.refreshMedicineCount()
                     backStackEntry.savedStateHandle[MEDICINE_UPDATED_RESULT_KEY] = false
                 }
             }

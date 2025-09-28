@@ -1,5 +1,5 @@
 # 次のタスク
-FirebaseAuthenticationで`Google認証`を有効にし、アプリの登録とSHAの登録、jsonの追加、ライブラリの導入など必要な設定を行いました。
+Firebase Authenticationで`Google認証`を有効にし、アプリの登録とSHAの登録、jsonの追加、ライブラリの導入など必要な設定を行いました。
 `SettingViewModel.kt`の以下の関数を実装してください。
 - `onLoadUserInfo`関数
 - `onLoginClick`関数

@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.update
 
 @HiltViewModel
 class MedicineViewModel @Inject constructor(
-    private val medicineUseCase: MedicineUseCase
+    private val useCase: MedicineUseCase
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(MedicineUiState(isLoading = true))
@@ -35,7 +35,7 @@ class MedicineViewModel @Inject constructor(
         launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            when (val result = dispatcherIO { medicineUseCase.findAll() }) {
+            when (val result = dispatcherIO { useCase.findAll() }) {
                 is AppResult.Success -> {
                     _uiState.update { state ->
                         state.copy(
@@ -164,7 +164,7 @@ class MedicineViewModel @Inject constructor(
                 isActive = form.isActive
             )
 
-            when (val result = dispatcherIO { medicineUseCase.save(medicine) }) {
+            when (val result = dispatcherIO { useCase.save(medicine) }) {
                 is AppCompletable.Complete -> {
                     _uiState.update { state ->
                         state.copy(

@@ -5,14 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
-import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.AppResult
-import jp.hotdrop.hospim.model.DailyRecord
-import jp.hotdrop.hospim.model.SleepSession
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.ui.graph.components.GraphDisplayTab
 import jp.hotdrop.hospim.ui.graph.components.GraphMapper
-import jp.hotdrop.hospim.ui.graph.components.GraphMapper.buildDailyChartData
 import jp.hotdrop.hospim.ui.graph.components.SleepDistributionUiState
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,19 +16,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlin.math.min
 
 @HiltViewModel
 class GraphViewModel @Inject constructor(
-    private val dailyRecordUseCase: DailyRecordUseCase
+    private val useCase: DailyRecordUseCase
 ) : BaseViewModel() {
 
     // 2週間固定
@@ -42,7 +34,7 @@ class GraphViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val computedFlow: Flow<Computed> =
-        dailyRecordUseCase.observeRange(window.start, window.endInclusive)
+        useCase.observeRange(window.start, window.endInclusive)
             .mapLatest { result ->
                 when (result) {
                     is AppResult.Success -> {

@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.update
 
 @HiltViewModel
 class DailyRecordViewModel @Inject constructor(
-    private val dailyRecordUseCase: DailyRecordUseCase,
+    private val useCase: DailyRecordUseCase,
     private val medicineUseCase: MedicineUseCase,
     savedStateHandle: SavedStateHandle
 ) : BaseViewModel() {
@@ -210,7 +210,7 @@ class DailyRecordViewModel @Inject constructor(
     private fun onSaveRecord(record: DailyRecord) {
         launch {
             _uiState.update { it.copy(isSaving = true) }
-            when (val result = dispatcherIO { dailyRecordUseCase.save(record) }) {
+            when (val result = dispatcherIO { useCase.save(record) }) {
                 is AppCompletable.Complete -> {
                     originalRecord = record
                     hasInitializedForm = true
@@ -232,7 +232,7 @@ class DailyRecordViewModel @Inject constructor(
         }
         recordJob?.cancel()
         recordJob = launch {
-            dailyRecordUseCase.observe(targetDate)
+            useCase.observe(targetDate)
                 .onStart {
                     _uiState.update { state ->
                         state.copy(isLoading = true, errorMessage = null)

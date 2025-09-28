@@ -20,31 +20,21 @@ class SettingViewModel @Inject constructor(
     val uiState: StateFlow<SettingUiState> = _uiState.asStateFlow()
 
     init {
-        refreshMasterCounts()
-    }
-
-    fun refreshMasterCounts() {
         launch {
             _uiState.update { it.copy(isLoading = true) }
+            onLoadUserInfo()
+            onLoadMedicineCount()
+        }
+    }
 
-            when (val medicineResult = medicineUseCase.findAll()) {
-                is AppResult.Success -> {
-                    _uiState.update { state ->
-                        state.copy(
-                            medicineCount = medicineResult.value.size,
-                            isLoading = false
-                        )
-                    }
-                }
-                is AppResult.Failure -> {
-                    _uiState.update {
-                        it.copy(
-                            errorMessage = medicineResult.error.message,
-                            isLoading = false
-                        )
-                    }
-                }
-            }
+    fun onLoadUserInfo() {
+        // TODO: ログインしていた場合、Firebase Authからユーザー情報を取得し、AccountUiStateに設定する。observeFlowにした方が良い？
+    }
+
+    suspend fun onLoadMedicineCount() {
+        when (val medicineResult = dispatcherIO { medicineUseCase.findAll() }) {
+            is AppResult.Success -> _uiState.update { it.copy(medicineCount = medicineResult.value.size, isLoading = false) }
+            is AppResult.Failure -> _uiState.update { it.copy(errorMessage = medicineResult.error.message, isLoading = false) }
         }
     }
 

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.onStart
 
 @HiltViewModel
 class MilestoneViewModel @Inject constructor(
-    private val dailyRecordUseCase: DailyRecordUseCase
+    private val useCase: DailyRecordUseCase
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow<MilestoneContentStatus>(MilestoneContentStatus.Loading)
@@ -23,7 +23,7 @@ class MilestoneViewModel @Inject constructor(
 
     init {
         launch {
-            dailyRecordUseCase.observeAll().onStart {
+            useCase.observeAll().onStart {
                 _uiState.value = MilestoneContentStatus.Loading
             }.collect { result ->
                 when (result) {

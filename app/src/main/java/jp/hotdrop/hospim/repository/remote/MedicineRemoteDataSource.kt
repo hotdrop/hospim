@@ -1,24 +1,30 @@
 package jp.hotdrop.hospim.repository.remote
 
-import android.util.Log
+import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Reusable
-import javax.inject.Inject
 import jp.hotdrop.hospim.model.Medicine
 import jp.hotdrop.hospim.repository.remote.entities.FirestoreMedicine
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
 
 @Reusable
 class MedicineRemoteDataSource @Inject constructor(
-    // TODO Firestore の依存を追加する
+    private val firestore: FirebaseFirestore
 ) {
     suspend fun fetchAll(): List<Medicine> {
-        // TODO Firestore からの取得を実装する
-        Log.d("デバッグ", "Firestoreからデータをすべて取得する")
-        return emptyList()
+        val snapshot = firestore.collection(FirestoreMedicine.COLLECTION).get().await()
+        return snapshot.documents.mapNotNull { document ->
+            document.toFirestoreMedicineOrNull()?.toModel()
+        }.sortedBy { it.id }
     }
 
     suspend fun save(medicine: Medicine) {
-        // TODO Firestore への保存を実装する
-        Log.d("デバッグ", "Firestoreにデータを保存する")
+        require(medicine.id > 0) { "Firestoreに保存するには正のIDが必要です" }
+
+        firestore.collection(FirestoreMedicine.COLLECTION)
+            .document(medicine.id.toString())
+            .set(medicine.toFirestore().toDocument())
+            .await()
     }
 
     private fun Medicine.toFirestore(): FirestoreMedicine =
@@ -36,4 +42,24 @@ class MedicineRemoteDataSource @Inject constructor(
             note = note,
             isActive = isActive
         )
+
+    private fun FirestoreMedicine.toDocument(): Map<String, Any?> = mapOf(
+        FirestoreMedicine.FIELD_NAME to name,
+        FirestoreMedicine.FIELD_NOTE to note,
+        FirestoreMedicine.FIELD_IS_ACTIVE to isActive
+    )
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.toFirestoreMedicineOrNull(): FirestoreMedicine? {
+        val rawId = runCatching { id.toInt() }.getOrNull() ?: return null
+        val name = getString(FirestoreMedicine.FIELD_NAME) ?: return null
+        val note = getString(FirestoreMedicine.FIELD_NOTE)
+        val isActive = getBoolean(FirestoreMedicine.FIELD_IS_ACTIVE) ?: false
+
+        return FirestoreMedicine(
+            id = rawId,
+            name = name,
+            note = note,
+            isActive = isActive
+        )
+    }
 }

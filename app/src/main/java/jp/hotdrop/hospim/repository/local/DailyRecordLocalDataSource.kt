@@ -38,6 +38,11 @@ class DailyRecordLocalDataSource @Inject constructor(
         dailyRecordDao.upsert(record.toEntity())
     }
 
+    suspend fun saveAll(records: List<DailyRecord>) {
+        if (records.isEmpty()) return
+        dailyRecordDao.upsertAll(records.map { it.toEntity() })
+    }
+
     private fun DailyRecordEntity.toModel(): DailyRecord =
         DailyRecord(
             date = date,

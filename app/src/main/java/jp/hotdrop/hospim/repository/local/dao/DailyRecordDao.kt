@@ -20,4 +20,7 @@ interface DailyRecordDao {
 
     @Upsert
     suspend fun upsert(entity: DailyRecordEntity)
+
+    @Upsert
+    suspend fun upsertAll(entities: List<DailyRecordEntity>)
 }

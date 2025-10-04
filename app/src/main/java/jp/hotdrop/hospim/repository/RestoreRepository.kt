@@ -28,7 +28,12 @@ class RestoreRepository  @Inject constructor(
                 localDataStore.updateLastDailyRecordSyncedAt(latestUpdatedAt)
             }
             val medicines = medicineRemoteDs.fetchAll()
-            // TODO dailyRecordLocalDsとmedicineLocalDsを使って取得したデータを保存する
+            if (dailyRecords.isNotEmpty()) {
+                dailyRecordLocalDs.saveAll(dailyRecords)
+            }
+            if (medicines.isNotEmpty()) {
+                medicineLocalDs.saveAll(medicines)
+            }
             AppCompletable.Complete
         }
     }

@@ -16,4 +16,7 @@ interface MedicineDao {
 
     @Upsert
     suspend fun upsert(entity: MedicineEntity): Long
+
+    @Upsert
+    suspend fun upsertAll(entities: List<MedicineEntity>)
 }

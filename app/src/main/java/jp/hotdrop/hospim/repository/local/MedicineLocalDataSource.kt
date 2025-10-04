@@ -27,6 +27,11 @@ class MedicineLocalDataSource @Inject constructor(
         }
     }
 
+    suspend fun saveAll(medicines: List<Medicine>) {
+        if (medicines.isEmpty()) return
+        medicineDao.upsertAll(medicines.map { it.toEntity() })
+    }
+
     private fun MedicineEntity.toModel(): Medicine =
         Medicine(
             id = id,

@@ -17,6 +17,7 @@ class DailyRecordRepository @Inject constructor(
     private val localDataSource: DailyRecordLocalDataSource,
     private val remoteDataSource: DailyRecordRemoteDataSource
 ) : BaseRepository() {
+
     fun observe(date: LocalDate): Flow<AppResult<DailyRecord?>> =
         localDataSource.observe(date)
             .map { record -> AppResult.Success(record) }
@@ -32,6 +33,9 @@ class DailyRecordRepository @Inject constructor(
             .map { records -> AppResult.Success(records) }
             .catch { error -> AppResult.Failure(error) }
 
+    /**
+     * 日々の記録情報を保存する
+     */
     suspend fun save(record: DailyRecord): AppCompletable {
         return execComplete {
             localDataSource.save(record)

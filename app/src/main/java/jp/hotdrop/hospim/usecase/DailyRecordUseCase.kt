@@ -7,7 +7,6 @@ import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.repository.DailyRecordRepository
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
-import java.time.YearMonth
 import javax.inject.Inject
 
 @Reusable

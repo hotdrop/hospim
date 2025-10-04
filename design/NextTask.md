@@ -1,7 +1,4 @@
 # 次のタスク
-Firestoreからデータを読み取る機能を実装したので、これを呼び出す処理を作りたい。
-- RepositoryとUseCaseの実装
-- SettingViewModelの`onRestoreConfirm`関数実装
-
-## この後ほしい機能
-- Geminiへの相談
+Firestoreからデータを読み取る機能をそれぞれ実装して`RestoreRepository.kt`の`restore`関数を実装している。
+この`restore`関数を完成させてほしい。
+ローカルへのデータ保存だが、forEachでsave関数を呼ぶか`DailyRecordLocalDataSource`にsaveAll関数を新たに作るか、最もパフォーマンスが良い方法で実装すること。

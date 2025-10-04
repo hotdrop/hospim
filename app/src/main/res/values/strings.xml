@@ -71,6 +71,8 @@
     <string name="graph_loading_label">データを読み込み中です…</string>
     <string name="graph_daily_chart_unavailable">睡眠推移のデータがありません</string>
 
+    <!-- 設定画面 TODO 何も定義していない -->
+
     <!-- ダイアログ -->
     <string name="dialog_ok">OK</string>
 </resources>

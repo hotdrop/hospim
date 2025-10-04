@@ -1,0 +1,29 @@
+package jp.hotdrop.hospim.repository
+
+import dagger.Reusable
+import jp.hotdrop.hospim.model.AppCompletable
+import jp.hotdrop.hospim.repository.local.DailyRecordLocalDataSource
+import jp.hotdrop.hospim.repository.local.MedicineLocalDataSource
+import jp.hotdrop.hospim.repository.remote.DailyRecordRemoteDataSource
+import jp.hotdrop.hospim.repository.remote.MedicineRemoteDataSource
+import javax.inject.Inject
+
+@Reusable
+class RestoreRepository  @Inject constructor(
+    private val dailyRecordLocalDs: DailyRecordLocalDataSource,
+    private val dailyRecordRemoteDs: DailyRecordRemoteDataSource,
+    private val medicineLocalDs: MedicineLocalDataSource,
+    private val medicineRemoteDs: MedicineRemoteDataSource
+) : BaseRepository() {
+    /**
+     * リモートに記録されている全てのデータを取得してローカルデータに保存する
+     */
+    suspend fun restore(): AppCompletable {
+        return execComplete {
+            val dailyRecords = dailyRecordRemoteDs.fetchAll()
+            val medicines = medicineRemoteDs.fetchAll()
+            // TODO dailyRecordLocalDsとmedicineLocalDsを使って取得したデータを保存する
+            AppCompletable.Complete
+        }
+    }
+}

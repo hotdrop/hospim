@@ -61,7 +61,7 @@ fun SettingScreen(
         onLogoutClick = viewModel::onLogoutClick,
         onNavigateToMedicine = onNavigateToMedicine,
         onRestoreClick = viewModel::onRestoreClick,
-        onRestoreConfirm = viewModel::onRestoreConfirm,
+        onRestoreExecute = viewModel::onExecRestoreData,
         onRestoreDismiss = viewModel::onRestoreDialogDismiss,
         onDismissErrorDialog = viewModel::onDismissErrorDialog
     )
@@ -74,7 +74,7 @@ private fun SettingScreenContent(
     onLogoutClick: () -> Unit,
     onNavigateToMedicine: () -> Unit,
     onRestoreClick: () -> Unit,
-    onRestoreConfirm: () -> Unit,
+    onRestoreExecute: () -> Unit,
     onRestoreDismiss: () -> Unit,
     onDismissErrorDialog: () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,7 +94,7 @@ private fun SettingScreenContent(
                 onLogoutClick = onLogoutClick,
                 onNavigateToMedicine = onNavigateToMedicine,
                 onRestoreClick = onRestoreClick,
-                onRestoreConfirm = onRestoreConfirm,
+                onRestoreExecute = onRestoreExecute,
                 onRestoreDismiss = onRestoreDismiss,
                 onDismissErrorDialog = onDismissErrorDialog
             )
@@ -119,7 +119,7 @@ private fun LoadedView(
     onLogoutClick: () -> Unit,
     onNavigateToMedicine: () -> Unit,
     onRestoreClick: () -> Unit,
-    onRestoreConfirm: () -> Unit,
+    onRestoreExecute: () -> Unit,
     onRestoreDismiss: () -> Unit,
     onDismissErrorDialog: () -> Unit,
 ) {
@@ -157,7 +157,7 @@ private fun LoadedView(
 
     if (uiState.isRestoreConfirmDialogVisible) {
         RestoreConfirmDialog(
-            onConfirm = onRestoreConfirm,
+            onExecRestore = onRestoreExecute,
             onDismiss = onRestoreDismiss
         )
     }
@@ -231,15 +231,15 @@ private fun RestoreMenuCard(
             modifier = Modifier.semantics { role = Role.Button },
             headlineContent = {
                 Text(
-                    text = "バックアップのリストア",
+                    text = "全データのリストア",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
             },
             supportingContent = {
                 Text(
-                    text = "Firestoreからデータを取得します。ネットワーク通信が発生します。",
-                    style = MaterialTheme.typography.bodyMedium
+                    text = "リモートからデータを取得します。",
+                    style = MaterialTheme.typography.bodySmall
                 )
             },
             leadingContent = {
@@ -325,7 +325,7 @@ private fun SettingNavigationItem(
 
 @Composable
 private fun RestoreConfirmDialog(
-    onConfirm: () -> Unit,
+    onExecRestore: () -> Unit,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -333,11 +333,11 @@ private fun RestoreConfirmDialog(
         title = { Text(text = "リストアを実行しますか？") },
         text = {
             Text(
-                text = "Firestoreのバックアップからデータを取得し、未存在の日付のみ端末に挿入します。ネットワーク通信が発生します。"
+                text = "Firestoreに保存されている記録データとお薬データをを全て取得し、端末に保存します。\n端末のデータは全て消えるので無闇に実行するのはやめましょう！"
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(onClick = onExecRestore) {
                 Text(text = "実行する")
             }
         },
@@ -376,28 +376,7 @@ private fun SettingScreenPreview() {
             onLogoutClick = {},
             onNavigateToMedicine = {},
             onRestoreClick = {},
-            onRestoreConfirm = {},
-            onRestoreDismiss = {},
-            onDismissErrorDialog = {}
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun NotLoginPreview() {
-    HospimTheme {
-        SettingScreenContent(
-            uiState = SettingUiState(
-                account = AccountUiState(),
-                medicineCount = null,
-                isLoading = true
-            ),
-            onLoginClick = {},
-            onLogoutClick = {},
-            onNavigateToMedicine = {},
-            onRestoreClick = {},
-            onRestoreConfirm = {},
+            onRestoreExecute = {},
             onRestoreDismiss = {},
             onDismissErrorDialog = {}
         )
@@ -417,7 +396,7 @@ private fun LoadingErrorPreview() {
             onLogoutClick = {},
             onNavigateToMedicine = {},
             onRestoreClick = {},
-            onRestoreConfirm = {},
+            onRestoreExecute = {},
             onRestoreDismiss = {},
             onDismissErrorDialog = {}
         )
@@ -431,15 +410,13 @@ private fun RestoreDialogPreview() {
         SettingScreenContent(
             uiState = SettingUiState(
                 account = AccountUiState(),
-                medicineCount = null,
-                isLoading = false,
                 isRestoreConfirmDialogVisible = true
             ),
             onLoginClick = {},
             onLogoutClick = {},
             onNavigateToMedicine = {},
             onRestoreClick = {},
-            onRestoreConfirm = {},
+            onRestoreExecute = {},
             onRestoreDismiss = {},
             onDismissErrorDialog = {}
         )

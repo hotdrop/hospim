@@ -7,7 +7,9 @@ import jp.hotdrop.hospim.model.AppCompletable
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.AuthUseCase
+import jp.hotdrop.hospim.usecase.DailyRecordUseCase
 import jp.hotdrop.hospim.usecase.MedicineUseCase
+import jp.hotdrop.hospim.usecase.RestoreUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +18,8 @@ import kotlinx.coroutines.flow.update
 @HiltViewModel
 class SettingViewModel @Inject constructor(
     private val authUseCase: AuthUseCase,
-    private val medicineUseCase: MedicineUseCase
+    private val medicineUseCase: MedicineUseCase,
+    private val restoreUseCase: RestoreUseCase
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(SettingUiState())
@@ -109,9 +112,25 @@ class SettingViewModel @Inject constructor(
         _uiState.update { it.copy(isRestoreConfirmDialogVisible = false) }
     }
 
-    fun onRestoreConfirm() {
-        _uiState.update { it.copy(isRestoreConfirmDialogVisible = false) }
-        // TODO: Firestore から全件取得し未存在日付のみ挿入するリストア処理を実装する
+    fun onExecRestoreData() {
+        _uiState.update {
+            it.copy(
+                isRestoreConfirmDialogVisible = false,
+                isLoading = true
+            )
+        }
+        launch {
+            when (val result = dispatcherIO { restoreUseCase.restore() }) {
+                AppCompletable.Complete -> {
+                    _uiState.update { it.copy(isLoading = false) }
+                }
+                is AppCompletable.Failure -> {
+                    _uiState.update {
+                        it.copy(errorMessage = result.error.message, isLoading = false)
+                    }
+                }
+            }
+        }
     }
 
     fun onDismissErrorDialog() {

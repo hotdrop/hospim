@@ -20,8 +20,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,9 +62,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import jp.hotdrop.hospim.R
-import jp.hotdrop.hospim.ui.graph.components.GraphDisplayTab
-import jp.hotdrop.hospim.ui.graph.components.SleepDistributionSlotUiState
-import jp.hotdrop.hospim.ui.graph.components.SleepDistributionUiState
 import jp.hotdrop.hospim.ui.theme.AppDeepGreen
 import jp.hotdrop.hospim.ui.theme.HospimTheme
 import kotlinx.coroutines.Dispatchers
@@ -86,24 +81,20 @@ fun GraphScreen(
             .padding(contentPadding)
     ) {
         GraphContent(
-            uiState = uiState,
-            onChartTabSelected = viewModel::onChartTabSelected
+            uiState = uiState
         )
     }
 }
 
 @Composable
 private fun GraphContent(
-    uiState: GraphUiState,
-    onChartTabSelected: (GraphDisplayTab) -> Unit,
-    modifier: Modifier = Modifier
+    uiState: GraphUiState
 ) {
     val scrollState = rememberScrollState()
     val chartData = uiState.chartData
-    val distributionData = uiState.distributionData
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 24.dp),
@@ -120,34 +111,7 @@ private fun GraphContent(
             uiState.isLoading -> GraphLoading(modifier = Modifier.fillMaxWidth())
             uiState.errorMessage != null -> Text(uiState.errorMessage)
             uiState.isEmpty -> GraphEmpty(modifier = Modifier.fillMaxWidth())
-            else -> GraphChartSection(
-                chartData = chartData,
-                distributionData = distributionData,
-                selectedTab = uiState.selectedTab,
-                onTabSelected = onChartTabSelected,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
-private fun GraphChartSection(
-    chartData: GraphChartUiState?,
-    distributionData: SleepDistributionUiState?,
-    selectedTab: GraphDisplayTab,
-    onTabSelected: (GraphDisplayTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        GraphTabSelector(
-            selectedTab = selectedTab,
-            onTabSelected = onTabSelected,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        when (selectedTab) {
-            GraphDisplayTab.DailyTrend -> {
+            else -> {
                 if (chartData != null) {
                     DailySleepSection(
                         chartData = chartData,
@@ -160,38 +124,6 @@ private fun GraphChartSection(
                     )
                 }
             }
-
-            GraphDisplayTab.TimeSlotDistribution -> {
-                if (distributionData != null && distributionData.hasData) {
-                    SleepDistributionSection(
-                        data = distributionData,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    GraphUnavailableMessage(
-                        text = stringResource(R.string.graph_distribution_chart_unavailable),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GraphTabSelector(
-    selectedTab: GraphDisplayTab,
-    onTabSelected: (GraphDisplayTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val tabs = GraphDisplayTab.entries.toTypedArray()
-    TabRow(selectedTabIndex = tabs.indexOf(selectedTab), modifier = modifier) {
-        tabs.forEach { tab ->
-            Tab(
-                selected = tab == selectedTab,
-                onClick = { onTabSelected(tab) },
-                text = { Text(text = stringResource(id = tab.labelResId)) }
-            )
         }
     }
 }
@@ -237,18 +169,6 @@ private fun DailySleepSection(
 }
 
 @Composable
-private fun SleepDistributionSection(
-    data: SleepDistributionUiState,
-    modifier: Modifier = Modifier
-) {
-    // TODO ここに時間帯別の合計睡眠時間を表示していたがそんなものは必要ない。ほしいものを理解していなかった
-    GraphUnavailableMessage(
-        text = "時間帯別の睡眠時間を表示する？",
-        modifier = modifier
-    )
-}
-
-@Composable
 private fun GraphUnavailableMessage(
     text: String,
     modifier: Modifier = Modifier
@@ -278,9 +198,6 @@ private fun SleepChart(
     chartData: GraphChartUiState,
     modifier: Modifier = Modifier
 ) {
-//    val barColor = MaterialTheme.colorScheme.primary
-//    val averageColor = MaterialTheme.colorScheme.secondary
-
     val modelProducer = remember { CartesianChartModelProducer() }
 
     val columnComponent = rememberLineComponent(
@@ -609,14 +526,11 @@ private fun GraphScreenPreview() {
     HospimTheme {
         GraphContent(
             uiState = GraphUiState(
-                selectedTab = GraphDisplayTab.DailyTrend,
                 isLoading = false,
                 errorMessage = null,
                 chartData = chartData,
-                distributionData = distribution,
-                isEmpty = false
-            ),
-            onChartTabSelected = {},
+                distributionData = distribution
+            )
         )
     }
 }

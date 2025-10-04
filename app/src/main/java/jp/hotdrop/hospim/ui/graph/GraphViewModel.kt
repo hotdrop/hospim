@@ -1,23 +1,17 @@
 package jp.hotdrop.hospim.ui.graph
 
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.ui.BaseViewModel
-import jp.hotdrop.hospim.ui.graph.components.GraphDisplayTab
 import jp.hotdrop.hospim.ui.graph.components.GraphMapper
-import jp.hotdrop.hospim.ui.graph.components.SleepDistributionUiState
 import jp.hotdrop.hospim.usecase.DailyRecordUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -29,77 +23,42 @@ class GraphViewModel @Inject constructor(
 
     // 2週間固定
     private val window: DateWindow = DateWindow.ofLastDays(14)
-    // ユーザー操作で変化する唯一の状態
-    private val selectedTab = MutableStateFlow(GraphDisplayTab.DailyTrend)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val computedFlow: Flow<Computed> =
+    val uiState: StateFlow<GraphUiState> =
         useCase.observeRange(window.start, window.endInclusive)
             .mapLatest { result ->
                 when (result) {
                     is AppResult.Success -> {
                         val dates = window.dates()
                         val records = result.value
-                        Computed.Success(
-                            chart = GraphMapper.buildDailyChartData(dates, records),
-                            distribution = GraphMapper.buildSleepDistributionData(dates.size, records)
+                        GraphUiState(
+                            isLoading = false,
+                            errorMessage = null,
+                            chartData = GraphMapper.buildDailyChartData(dates, records),
+                            distributionData = GraphMapper.buildSleepDistributionData(dates.size, records)
                         )
                     }
-                    is AppResult.Failure -> Computed.Error(result.error.message ?: "Unknown Error")
-                }
-            }
-
-    val uiState: StateFlow<GraphUiState> = computedFlow
-        .combine(selectedTab) { comp, tab ->
-            when (comp) {
-                is Computed.Error -> GraphUiState(
-                    isLoading = false,
-                    errorMessage = comp.message,
-                    isEmpty = false,
-                    selectedTab = tab
-                )
-                is Computed.Success -> {
-                    val clamped = GraphMapper.clampTab(tab, comp.chart, comp.distribution)
-                    GraphUiState(
+                    is AppResult.Failure -> GraphUiState(
                         isLoading = false,
-                        errorMessage = null,
-                        chartData = comp.chart,
-                        distributionData = comp.distribution,
-                        isEmpty = comp.chart == null && comp.distribution?.hasData != true,
-                        selectedTab = clamped
+                        errorMessage = result.error.message
                     )
                 }
             }
-        }
-        .onStart { emit(GraphUiState(isLoading = true)) }
-        .catch { e -> emit(GraphUiState(isLoading = false, errorMessage = e.message)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphUiState())
-
-    fun onChartTabSelected(tab: GraphDisplayTab) {
-        selectedTab.value = tab
-    }
+            .onStart { emit(GraphUiState(isLoading = true)) }
+            .catch { e -> emit(GraphUiState(isLoading = false, errorMessage = e.message)) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GraphUiState())
 }
 
-// 中間モデル
-private sealed interface Computed {
-    data class Success(
-        val chart: GraphChartUiState?,
-        val distribution: SleepDistributionUiState?
-    ) : Computed
-    data class Error(val message: String) : Computed
-}
-
-@Immutable
 data class GraphUiState(
-    val selectedTab: GraphDisplayTab = GraphDisplayTab.DailyTrend,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val chartData: GraphChartUiState? = null,
-    val distributionData: SleepDistributionUiState? = null,
-    val isEmpty: Boolean = false
-)
+    val distributionData: SleepDistributionUiState? = null
+) {
+    val isEmpty get() = chartData == null && distributionData?.hasData != true
+}
 
-@Immutable
 data class GraphChartUiState(
     val dates: List<LocalDate>,
     val sleepHours: List<Float?>,
@@ -111,6 +70,22 @@ data class GraphChartUiState(
     val averageSleepHours: Float?,
     val averageWindowDays: Int,
     val axisLabelSpacing: Int
+)
+
+data class SleepDistributionUiState(
+    val slots: List<SleepDistributionSlotUiState>,
+    val maxSlotMinutes: Int,
+    val totalMinutes: Int,
+    val dayCount: Int,
+    val slotDurationMinutes: Int
+) {
+    val hasData: Boolean = slots.any { it.totalMinutes > 0 }
+}
+
+data class SleepDistributionSlotUiState(
+    val hour: Int,
+    val totalMinutes: Int,
+    val averageMinutesPerDay: Float
 )
 
 data class DateWindow(

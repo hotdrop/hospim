@@ -1,8 +1,9 @@
 package jp.hotdrop.hospim.ui.graph.components
 
-import jp.hotdrop.hospim.R
 import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.ui.graph.GraphChartUiState
+import jp.hotdrop.hospim.ui.graph.SleepDistributionSlotUiState
+import jp.hotdrop.hospim.ui.graph.SleepDistributionUiState
 import java.time.LocalDate
 import kotlin.math.min
 
@@ -99,25 +100,6 @@ object GraphMapper {
         )
     }
 
-    fun clampTab(
-        selected: GraphDisplayTab,
-        chart: GraphChartUiState?,
-        dist: SleepDistributionUiState?
-    ): GraphDisplayTab {
-        val allowDaily = chart != null
-        val allowDist = dist?.hasData == true
-        return when (selected) {
-            GraphDisplayTab.DailyTrend ->
-                if (allowDaily) GraphDisplayTab.DailyTrend
-                else if (allowDist) GraphDisplayTab.TimeSlotDistribution
-                else GraphDisplayTab.DailyTrend
-            GraphDisplayTab.TimeSlotDistribution ->
-                if (allowDist) GraphDisplayTab.TimeSlotDistribution
-                else if (allowDaily) GraphDisplayTab.DailyTrend
-                else GraphDisplayTab.TimeSlotDistribution
-        }
-    }
-
     /**
      * O(n) 移動平均
      * 欠損(null)はスキップし、直近 window の有効値平均を返す
@@ -157,23 +139,3 @@ object GraphMapper {
     }
 }
 
-data class SleepDistributionUiState(
-    val slots: List<SleepDistributionSlotUiState>,
-    val maxSlotMinutes: Int,
-    val totalMinutes: Int,
-    val dayCount: Int,
-    val slotDurationMinutes: Int
-) {
-    val hasData: Boolean = slots.any { it.totalMinutes > 0 }
-}
-
-data class SleepDistributionSlotUiState(
-    val hour: Int,
-    val totalMinutes: Int,
-    val averageMinutesPerDay: Float
-)
-
-enum class GraphDisplayTab(val labelResId: Int) {
-    DailyTrend(labelResId = R.string.graph_tab_daily_trend),
-    TimeSlotDistribution(labelResId = R.string.graph_tab_time_distribution)
-}

@@ -62,7 +62,6 @@ import jp.hotdrop.hospim.model.DailyRecord
 import jp.hotdrop.hospim.model.SleepSession
 import jp.hotdrop.hospim.model.SleepTime
 import jp.hotdrop.hospim.ui.theme.AppBlue
-import jp.hotdrop.hospim.ui.theme.AppGreen
 import jp.hotdrop.hospim.ui.theme.AppPink
 import jp.hotdrop.hospim.ui.theme.AppPurple
 import jp.hotdrop.hospim.ui.theme.CalendarSelectColor

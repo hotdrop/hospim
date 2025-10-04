@@ -71,7 +71,21 @@
     <string name="graph_loading_label">データを読み込み中です…</string>
     <string name="graph_daily_chart_unavailable">睡眠推移のデータがありません</string>
 
-    <!-- 設定画面 TODO 何も定義していない -->
+    <!-- 設定画面 -->
+    <string name="setting_account_email_not_set">メールアドレス未設定</string>
+    <string name="setting_account_not_logged_in">未ログインです</string>
+    <string name="setting_account_nickname_placeholder">-</string>
+    <string name="setting_logout_button">ログアウト</string>
+    <string name="setting_login_button">ログイン</string>
+    <string name="setting_restore_title">全データのリストア</string>
+    <string name="setting_restore_supporting">リモートからデータを取得します。</string>
+    <string name="setting_navigation_medicine_title">お薬情報の管理</string>
+    <string name="setting_navigation_medicine_count_unknown">登録数: - 件</string>
+    <string name="setting_navigation_medicine_count">登録数: %1$d件</string>
+    <string name="setting_restore_dialog_title">リストアを実行しますか？</string>
+    <string name="setting_restore_dialog_message">Firestoreに保存されている記録データとお薬データを全て取得し、端末に保存します。\n端末のデータは全て消えるので無闇に実行するのはやめましょう！</string>
+    <string name="setting_restore_dialog_confirm">実行する</string>
+    <string name="setting_restore_dialog_cancel">キャンセル</string>
 
     <!-- ダイアログ -->
     <string name="dialog_ok">OK</string>

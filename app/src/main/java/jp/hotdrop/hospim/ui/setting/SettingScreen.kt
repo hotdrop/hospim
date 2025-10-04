@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -177,9 +178,10 @@ private fun SettingAccountCard(
             headlineContent = {
                 Text(
                     text = if (account.isLoggedIn) {
-                        account.email?.takeIf { it.isNotBlank() } ?: "メールアドレス未設定"
+                        account.email?.takeIf { it.isNotBlank() }
+                            ?: stringResource(id = R.string.setting_account_email_not_set)
                     } else {
-                        "未ログインです"
+                        stringResource(id = R.string.setting_account_not_logged_in)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
@@ -188,9 +190,10 @@ private fun SettingAccountCard(
             supportingContent = {
                 Text(
                     text = if (account.isLoggedIn) {
-                        account.nickname?.takeIf { it.isNotBlank() } ?: "-"
+                        account.nickname?.takeIf { it.isNotBlank() }
+                            ?: stringResource(id = R.string.setting_account_nickname_placeholder)
                     } else {
-                        "-"
+                        stringResource(id = R.string.setting_account_nickname_placeholder)
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -205,11 +208,11 @@ private fun SettingAccountCard(
             trailingContent = {
                 if (account.isLoggedIn) {
                     OutlinedButton(onClick = onLogoutClick) {
-                        Text(text = "ログアウト")
+                        Text(text = stringResource(id = R.string.setting_logout_button))
                     }
                 } else {
                     Button(onClick = onLoginClick) {
-                        Text(text = "ログイン")
+                        Text(text = stringResource(id = R.string.setting_login_button))
                     }
                 }
             },
@@ -231,14 +234,14 @@ private fun RestoreMenuCard(
             modifier = Modifier.semantics { role = Role.Button },
             headlineContent = {
                 Text(
-                    text = "全データのリストア",
+                    text = stringResource(id = R.string.setting_restore_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
             },
             supportingContent = {
                 Text(
-                    text = "リモートからデータを取得します。",
+                    text = stringResource(id = R.string.setting_restore_supporting),
                     style = MaterialTheme.typography.bodySmall
                 )
             },
@@ -272,7 +275,7 @@ private fun SettingNavigationCard(
     ) {
         SettingNavigationItem(
             iconRes = R.drawable.ic_medicine,
-            title = "お薬情報の管理",
+            title = stringResource(id = R.string.setting_navigation_medicine_title),
             subtitle = countLabel(medicineCount),
             onClick = onNavigateToMedicine
         )
@@ -330,30 +333,31 @@ private fun RestoreConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "リストアを実行しますか？") },
+        title = { Text(text = stringResource(id = R.string.setting_restore_dialog_title)) },
         text = {
             Text(
-                text = "Firestoreに保存されている記録データとお薬データをを全て取得し、端末に保存します。\n端末のデータは全て消えるので無闇に実行するのはやめましょう！"
+                text = stringResource(id = R.string.setting_restore_dialog_message)
             )
         },
         confirmButton = {
             TextButton(onClick = onExecRestore) {
-                Text(text = "実行する")
+                Text(text = stringResource(id = R.string.setting_restore_dialog_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "キャンセル")
+                Text(text = stringResource(id = R.string.setting_restore_dialog_cancel))
             }
         }
     )
 }
 
+@Composable
 private fun countLabel(count: Int?): String =
     if (count == null) {
-        "登録数: - 件"
+        stringResource(id = R.string.setting_navigation_medicine_count_unknown)
     } else {
-        "登録数: ${count}件"
+        stringResource(id = R.string.setting_navigation_medicine_count, count)
     }
 
 @Preview(showBackground = true)
@@ -422,4 +426,3 @@ private fun RestoreDialogPreview() {
         )
     }
 }
-

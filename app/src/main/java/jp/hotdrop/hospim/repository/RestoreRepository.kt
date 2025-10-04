@@ -1,6 +1,7 @@
 package jp.hotdrop.hospim.repository
 
 import dagger.Reusable
+import java.time.Instant
 import jp.hotdrop.hospim.model.AppCompletable
 import jp.hotdrop.hospim.repository.local.DailyRecordLocalDataSource
 import jp.hotdrop.hospim.repository.local.MedicineLocalDataSource
@@ -36,5 +37,9 @@ class RestoreRepository  @Inject constructor(
             }
             AppCompletable.Complete
         }
+    }
+
+    suspend fun readLastDailyRecordSyncedAt(): Instant? {
+        return localDataStore.readLastDailyRecordSyncedAt()
     }
 }

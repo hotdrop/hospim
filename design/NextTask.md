@@ -1,3 +1,2 @@
 # 次のタスク
-Firestoreからデータを読み取る機能をそれぞれ実装して`RestoreRepository.kt`の`restore`関数を実装している。
-この`restore`関数を完成させてほしい。
+`RestoreMenuCard`関数の`supportingContent`に`LocalDataStore`の`readLastDailyRecordSyncedAt`を`yyyy年M月d日`の形式で表示したいです。

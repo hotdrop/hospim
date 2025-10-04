@@ -139,7 +139,10 @@ private fun LoadedView(
             )
         }
         item {
-            RestoreMenuCard(onClick = onRestoreClick)
+            RestoreMenuCard(
+                lastSyncedDateLabel = uiState.lastDailyRecordSyncedDateLabel,
+                onClick = onRestoreClick
+            )
         }
         item {
             SettingNavigationCard(
@@ -223,6 +226,7 @@ private fun SettingAccountCard(
 
 @Composable
 private fun RestoreMenuCard(
+    lastSyncedDateLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -241,8 +245,10 @@ private fun RestoreMenuCard(
             },
             supportingContent = {
                 Text(
-                    // TODO 前回データ更新日を表示する
-                    text = stringResource(id = R.string.setting_restore_last_update_date_label, "2025年10月2日"),
+                    text = stringResource(
+                        id = R.string.setting_restore_last_update_date_label,
+                        lastSyncedDateLabel
+                    ),
                     style = MaterialTheme.typography.bodySmall
                 )
             },
@@ -375,7 +381,8 @@ private fun SettingScreenPreview() {
                 medicineCount = 5,
                 isLoading = false,
                 errorMessage = null,
-                isRestoreConfirmDialogVisible = false
+                isRestoreConfirmDialogVisible = false,
+                lastDailyRecordSyncedDateLabel = "2025年5月1日"
             ),
             onLoginClick = {},
             onLogoutClick = {},

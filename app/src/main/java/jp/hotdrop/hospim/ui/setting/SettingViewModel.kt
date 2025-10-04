@@ -2,12 +2,15 @@ package jp.hotdrop.hospim.ui.setting
 
 import androidx.compose.runtime.Immutable
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 import jp.hotdrop.hospim.model.AppCompletable
 import jp.hotdrop.hospim.model.AppResult
 import jp.hotdrop.hospim.ui.BaseViewModel
 import jp.hotdrop.hospim.usecase.AuthUseCase
-import jp.hotdrop.hospim.usecase.DailyRecordUseCase
 import jp.hotdrop.hospim.usecase.MedicineUseCase
 import jp.hotdrop.hospim.usecase.RestoreUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +38,10 @@ class SettingViewModel @Inject constructor(
                 isLoggedIn = user != null
             )
             _uiState.update { it.copy(account = accountState) }
+            val lastSyncedAt = dispatcherIO { restoreUseCase.fetchLastDailyRecordSyncedAt() }
+            _uiState.update {
+                it.copy(lastDailyRecordSyncedDateLabel = formatLastSyncedAt(lastSyncedAt))
+            }
             onLoadMedicineCount()
         }
     }
@@ -136,6 +143,21 @@ class SettingViewModel @Inject constructor(
     fun onDismissErrorDialog() {
         _uiState.update { it.copy(errorMessage = null) }
     }
+
+    private fun formatLastSyncedAt(instant: Instant?): String {
+        if (instant == null) {
+            return "ー"
+        }
+        return instant
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+            .format(LAST_SYNCED_DATE_FORMATTER)
+    }
+
+    private companion object {
+        val LAST_SYNCED_DATE_FORMATTER: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("yyyy年M月d日", Locale.JAPAN)
+    }
 }
 
 @Immutable
@@ -144,7 +166,8 @@ data class SettingUiState(
     val medicineCount: Int? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val isRestoreConfirmDialogVisible: Boolean = false
+    val isRestoreConfirmDialogVisible: Boolean = false,
+    val lastDailyRecordSyncedDateLabel: String = "ー"
 )
 
 @Immutable

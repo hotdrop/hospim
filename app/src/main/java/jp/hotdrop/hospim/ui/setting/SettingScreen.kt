@@ -241,7 +241,8 @@ private fun RestoreMenuCard(
             },
             supportingContent = {
                 Text(
-                    text = stringResource(id = R.string.setting_restore_supporting),
+                    // TODO 前回データ更新日を表示する
+                    text = stringResource(id = R.string.setting_restore_last_update_date_label, "2025年10月2日"),
                     style = MaterialTheme.typography.bodySmall
                 )
             },

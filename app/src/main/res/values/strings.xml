@@ -77,13 +77,13 @@
     <string name="setting_account_nickname_placeholder">-</string>
     <string name="setting_logout_button">ログアウト</string>
     <string name="setting_login_button">ログイン</string>
-    <string name="setting_restore_title">全データのリストア</string>
-    <string name="setting_restore_supporting">リモートからデータを取得します。</string>
+    <string name="setting_restore_title">データ更新</string>
+    <string name="setting_restore_last_update_date_label">前回データ取得日: %1$s</string>
     <string name="setting_navigation_medicine_title">お薬情報の管理</string>
     <string name="setting_navigation_medicine_count_unknown">登録数: - 件</string>
     <string name="setting_navigation_medicine_count">登録数: %1$d件</string>
-    <string name="setting_restore_dialog_title">リストアを実行しますか？</string>
-    <string name="setting_restore_dialog_message">Firestoreに保存されている記録データとお薬データを全て取得し、端末に保存します。\n端末のデータは全て消えるので無闇に実行するのはやめましょう！</string>
+    <string name="setting_restore_dialog_title">データ更新を実行しますか？</string>
+    <string name="setting_restore_dialog_message">Firestoreに保存されている記録データとお薬データを取得し保存します。</string>
     <string name="setting_restore_dialog_confirm">実行する</string>
     <string name="setting_restore_dialog_cancel">キャンセル</string>
 

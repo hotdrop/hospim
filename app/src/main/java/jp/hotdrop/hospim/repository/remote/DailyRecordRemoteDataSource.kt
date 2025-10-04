@@ -17,13 +17,20 @@ import javax.inject.Inject
 class DailyRecordRemoteDataSource @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
-    suspend fun fetchAll(): List<DailyRecord> {
-        val snapshot = firestore.collection(FirestoreDailyRecord.COLLECTION).get().await()
+    suspend fun fetchAll(lastSyncedDate: Instant? = null): List<DailyRecord> {
+        val baseQuery = firestore.collection(FirestoreDailyRecord.COLLECTION)
+            .orderBy(FirestoreDailyRecord.FIELD_UPDATED_AT)
+
+        val query = lastSyncedDate?.let { syncedDate ->
+            baseQuery.startAfter(syncedDate.toTimestamp())
+        } ?: baseQuery
+
+        val snapshot = query.get().await()
         return snapshot.documents.mapNotNull { document ->
             document.data?.let { raw ->
                 raw.toFirestoreDailyRecordOrNull()?.toModel()
             }
-        }.sortedBy { it.date }
+        }
     }
 
     suspend fun save(record: DailyRecord) {
